@@ -752,7 +752,8 @@ public partial class MainForm : Form
         sheetWidth = width;
         if (WindowState == FormWindowState.Normal)
         {
-            Width = Math.Min(Width + change, Screen.FromControl(this).WorkingArea.Width);
+            // FromRectangle, not FromControl: also called from the constructor, before the window handle exists.
+            Width = Math.Min(Width + change, Screen.FromRectangle(Bounds).WorkingArea.Width);
         }
     }
 

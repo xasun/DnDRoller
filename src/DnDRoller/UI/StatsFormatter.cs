@@ -3,26 +3,26 @@ using DnDRoller.Models;
 namespace DnDRoller.UI;
 
 /// <summary>
-///  Hit points and Armor Class of a character as one short line, for the box over the webcam image.
+///  Hit points and Armor Class of a character, for the boxes over the webcam image.
 /// </summary>
+/// <param name="Hp">E.g. "HP 24 / 31 (+5)"; null if no hit points are entered.</param>
+/// <param name="HpTotal">Current plus temporary hit points: the page animates the box when it changes.</param>
+/// <param name="Ac">E.g. "AC 18"; null if no Armor Class is entered.</param>
+public sealed record WebcamStats(string? Hp, int HpTotal, string? Ac);
+
 public static class StatsFormatter
 {
-    /// <summary>
-    ///  E.g. "HP 24 / 31 (+5) · AC 18", "HP 24 / 31", "AC 18"; null if neither is entered.
-    /// </summary>
-    public static string? ToText(Character character)
+    /// <summary>Null if neither the hit points nor the Armor Class are entered.</summary>
+    public static WebcamStats? ToStats(Character character)
     {
-        List<string> parts = [];
+        string? hp = null;
         if (character.MaxHp is not null || character.CurrentHp is not null)
         {
             string max = character.MaxHp is int m ? $" / {m}" : "";
             string temp = character.TempHp is int t and > 0 ? $" (+{t})" : "";
-            parts.Add($"HP {character.Hp}{max}{temp}");
+            hp = $"HP {character.Hp}{max}{temp}";
         }
-        if (character.ArmorClass is int ac)
-        {
-            parts.Add($"AC {ac}");
-        }
-        return parts.Count == 0 ? null : string.Join(" · ", parts);
+        string? ac = character.ArmorClass is int a ? $"AC {a}" : null;
+        return hp is null && ac is null ? null : new WebcamStats(hp, character.Hp + (character.TempHp ?? 0), ac);
     }
 }

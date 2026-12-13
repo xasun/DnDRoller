@@ -27,7 +27,34 @@ public partial class MainForm : Form
         Icon = AppIcon.Icon;
         diceTray.CamerasChanged += DiceTray_CamerasChanged;
         diceTray.WebcamFailed += DiceTray_WebcamFailed;
+        CommitEditsOnBackgroundClick(this);
         ShowCharacter();
+    }
+
+    /// <summary>
+    ///  A NumericUpDown only takes the typed number when it loses the focus, and a click on the window's
+    ///  background or on a label does not take it away: such a click now confirms the number and leaves the box.
+    /// </summary>
+    private void CommitEditsOnBackgroundClick(Control parent)
+    {
+        parent.MouseDown += (_, _) => CommitPendingEdit();
+        foreach (Control child in parent.Controls)
+        {
+            if (child is Label or Panel or GroupBox)
+            {
+                CommitEditsOnBackgroundClick(child);
+            }
+        }
+    }
+
+    private void CommitPendingEdit()
+    {
+        if (ActiveControl is NumericUpDown nud)
+        {
+            // Reading Value parses the typed text and raises ValueChanged if it changed.
+            _ = nud.Value;
+            ActiveControl = null;
+        }
     }
 
     private void MainForm_Load(object? sender, EventArgs e)
@@ -636,7 +663,7 @@ public partial class MainForm : Form
     {
         ShowHitPoints();
         MarkDirty();
-        UpdateWebcamStats();
+        UpdateWebcamStats(animate: true);
     }
 
     private void ShowHitPoints()
@@ -661,10 +688,13 @@ public partial class MainForm : Form
         control.Value = Math.Clamp(value, (int)control.Minimum, (int)control.Maximum);
     }
 
-    /// <summary>Box over the webcam image, e.g. "HP 24 / 31 (+5) · AC 18" (View > Show HP and AC on webcam).</summary>
-    private void UpdateWebcamStats()
+    /// <summary>
+    ///  Boxes over the webcam image, "HP 24 / 31 (+5)" and "AC 18" (View > Show HP and AC on webcam).
+    ///  <paramref name="animate"/>: the hit points were changed by the player (not by opening a file).
+    /// </summary>
+    private void UpdateWebcamStats(bool animate = false)
     {
-        diceTray.ShowStats(settings.ShowStatsOnWebcam ? StatsFormatter.ToText(character) : null);
+        diceTray.ShowStats(settings.ShowStatsOnWebcam ? StatsFormatter.ToStats(character) : null, animate);
     }
 
     private void MnuShowStats_CheckedChanged(object? sender, EventArgs e)

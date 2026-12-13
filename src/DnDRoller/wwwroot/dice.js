@@ -850,7 +850,7 @@ let stats = { hp: null, ac: null };
 let hpTotal = null;
 
 /**
- * Boxes in the left corners, "HP 24 / 31 (+5)" at the top and "AC 18" at the bottom:
+ * Boxes in the bottom corners, "HP 24 / 31 (+5)" on the left and "AC 18" on the right:
  * they stay between rolls, not removed by clearResult.
  * With animate, a change of hpTotal (current + temporary hit points) shows as damage or healing.
  */

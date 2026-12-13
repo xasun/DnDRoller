@@ -23,16 +23,16 @@
       font-size: 9.5vh; line-height: 1.15;
     }
     #lines .bold { font-weight: bold; }
-    /* Hit points (top-left corner) and Armor Class (bottom-left corner): small boxes kept between rolls. */
+    /* Hit points (bottom-left corner) and Armor Class (bottom-right corner): small boxes kept between rolls. */
     .stat {
-      position: absolute; left: 3%; pointer-events: none;
+      position: absolute; bottom: 4%; pointer-events: none;
       padding: 0.4vh 1.6vh; border-radius: 1.2vh;
       background: rgba(255, 255, 255, 0.45); color: #202020;
       font-family: "Segoe UI", Arial, sans-serif; font-size: 6vh; font-weight: bold;
       text-shadow: 0 0 2px #fff, 0 0 4px #fff;
     }
-    #hp { top: 4%; }
-    #ac { bottom: 4%; }
+    #hp { left: 3%; }
+    #ac { right: 3%; }
 
     /* Damage: the box shakes and flashes red; healing: it swells and flashes green (see dice.js). */
     #hp.damage { animation: hp-shake 0.5s ease-out, hp-flash-red 0.9s ease-out; }
@@ -67,7 +67,7 @@
       0% { opacity: 0; transform: scale(0.7); }
       15% { opacity: 1; transform: scale(1.2); }
       30% { transform: scale(1); }
-      100% { opacity: 0; transform: translateY(5vh); }
+      100% { opacity: 0; transform: translateY(3vh); }
     }
     @keyframes hp-delta-rise {
       0% { opacity: 0; transform: scale(0.7); }
@@ -76,7 +76,7 @@
       100% { opacity: 0; transform: translateY(-4vh); }
     }
     #critical {
-      position: absolute; left: 0; right: 0; bottom: 5%;
+      position: absolute; left: 0; right: 0; bottom: 13%; /* Above the HP and AC boxes. */
       text-align: center; font-size: 13vh; font-weight: 900; color: #8b0000;
     }
   </style>

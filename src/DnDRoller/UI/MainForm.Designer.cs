@@ -47,6 +47,7 @@
             mnuShowAbilities = new ToolStripMenuItem();
             mnuShowSaves = new ToolStripMenuItem();
             mnuShowSkills = new ToolStripMenuItem();
+            mnuShowResources = new ToolStripMenuItem();
             lblCharacter = new Label();
             txtCharacterName = new TextBox();
             lblClass = new Label();
@@ -61,9 +62,15 @@
             nudMaxHp = new NumericUpDown();
             lblTempHp = new Label();
             nudTempHp = new NumericUpDown();
+            lblMaxHpBonus = new Label();
+            nudMaxHpBonus = new NumericUpDown();
             nudHpAmount = new NumericUpDown();
             btnDamage = new Button();
             btnHeal = new Button();
+            btnD20 = new Button();
+            lblD20Plus = new Label();
+            nudD20Bonus = new NumericUpDown();
+            btnD100 = new Button();
             rtbFormula = new RichTextBox();
             btnRoll = new Button();
             cbCrit = new CheckBox();
@@ -100,7 +107,9 @@
             ((System.ComponentModel.ISupportInitialize)nudCurrentHp).BeginInit();
             ((System.ComponentModel.ISupportInitialize)nudMaxHp).BeginInit();
             ((System.ComponentModel.ISupportInitialize)nudTempHp).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)nudMaxHpBonus).BeginInit();
             ((System.ComponentModel.ISupportInitialize)nudHpAmount).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)nudD20Bonus).BeginInit();
             SuspendLayout();
             //
             // msMenu
@@ -165,7 +174,7 @@
             //
             // mnuView
             //
-            mnuView.DropDownItems.AddRange(new ToolStripItem[] { mnuWebcamOptions, mnuWebcamWindow, mnuShowStats, mnuSheetSeparator, mnuShowAbilities, mnuShowSaves, mnuShowSkills });
+            mnuView.DropDownItems.AddRange(new ToolStripItem[] { mnuWebcamOptions, mnuWebcamWindow, mnuShowStats, mnuSheetSeparator, mnuShowAbilities, mnuShowSaves, mnuShowResources, mnuShowSkills });
             mnuView.Name = "mnuView";
             mnuView.Size = new Size(44, 20);
             mnuView.Text = "&View";
@@ -220,6 +229,14 @@
             mnuShowSkills.Size = new Size(240, 22);
             mnuShowSkills.Text = "S&kills";
             mnuShowSkills.CheckedChanged += MnuSheetSection_CheckedChanged;
+            //
+            // mnuShowResources
+            //
+            mnuShowResources.CheckOnClick = true;
+            mnuShowResources.Name = "mnuShowResources";
+            mnuShowResources.Size = new Size(240, 22);
+            mnuShowResources.Text = "&Resources";
+            mnuShowResources.CheckedChanged += MnuSheetSection_CheckedChanged;
             //
             // lblCharacter
             //
@@ -349,9 +366,28 @@
             nudTempHp.TextAlign = HorizontalAlignment.Right;
             nudTempHp.ValueChanged += NudHp_ValueChanged;
             //
+            // lblMaxHpBonus
+            //
+            lblMaxHpBonus.AutoSize = true;
+            lblMaxHpBonus.Location = new Point(394, 46);
+            lblMaxHpBonus.Name = "lblMaxHpBonus";
+            lblMaxHpBonus.Size = new Size(43, 15);
+            lblMaxHpBonus.TabIndex = 13;
+            lblMaxHpBonus.Text = "Max +:";
+            //
+            // nudMaxHpBonus
+            //
+            nudMaxHpBonus.Location = new Point(441, 43);
+            nudMaxHpBonus.Maximum = new decimal(new int[] { 9999, 0, 0, 0 });
+            nudMaxHpBonus.Name = "nudMaxHpBonus";
+            nudMaxHpBonus.Size = new Size(60, 23);
+            nudMaxHpBonus.TabIndex = 13;
+            nudMaxHpBonus.TextAlign = HorizontalAlignment.Right;
+            nudMaxHpBonus.ValueChanged += NudMaxHpBonus_ValueChanged;
+            //
             // nudHpAmount
             //
-            nudHpAmount.Location = new Point(410, 43);
+            nudHpAmount.Location = new Point(510, 43);
             nudHpAmount.Maximum = new decimal(new int[] { 9999, 0, 0, 0 });
             nudHpAmount.Name = "nudHpAmount";
             nudHpAmount.Size = new Size(60, 23);
@@ -360,7 +396,7 @@
             //
             // btnDamage
             //
-            btnDamage.Location = new Point(476, 42);
+            btnDamage.Location = new Point(576, 42);
             btnDamage.Name = "btnDamage";
             btnDamage.Size = new Size(75, 25);
             btnDamage.TabIndex = 15;
@@ -370,13 +406,52 @@
             //
             // btnHeal
             //
-            btnHeal.Location = new Point(557, 42);
+            btnHeal.Location = new Point(657, 42);
             btnHeal.Name = "btnHeal";
             btnHeal.Size = new Size(75, 25);
             btnHeal.TabIndex = 16;
             btnHeal.Text = "Heal";
             btnHeal.UseVisualStyleBackColor = true;
             btnHeal.Click += BtnHeal_Click;
+            //
+            // btnD20
+            //
+            btnD20.Location = new Point(760, 42);
+            btnD20.Name = "btnD20";
+            btnD20.Size = new Size(50, 25);
+            btnD20.TabIndex = 16;
+            btnD20.Text = "d20";
+            btnD20.UseVisualStyleBackColor = true;
+            btnD20.Click += BtnD20_Click;
+            //
+            // lblD20Plus
+            //
+            lblD20Plus.AutoSize = true;
+            lblD20Plus.Location = new Point(813, 46);
+            lblD20Plus.Name = "lblD20Plus";
+            lblD20Plus.Size = new Size(15, 15);
+            lblD20Plus.TabIndex = 16;
+            lblD20Plus.Text = "+";
+            //
+            // nudD20Bonus
+            //
+            nudD20Bonus.Location = new Point(831, 43);
+            nudD20Bonus.Maximum = new decimal(new int[] { 99, 0, 0, 0 });
+            nudD20Bonus.Minimum = new decimal(new int[] { 99, 0, 0, int.MinValue });
+            nudD20Bonus.Name = "nudD20Bonus";
+            nudD20Bonus.Size = new Size(50, 23);
+            nudD20Bonus.TabIndex = 16;
+            nudD20Bonus.TextAlign = HorizontalAlignment.Right;
+            //
+            // btnD100
+            //
+            btnD100.Location = new Point(901, 42);
+            btnD100.Name = "btnD100";
+            btnD100.Size = new Size(55, 25);
+            btnD100.TabIndex = 16;
+            btnD100.Text = "d100";
+            btnD100.UseVisualStyleBackColor = true;
+            btnD100.Click += BtnD100_Click;
             //
             // rtbFormula
             //
@@ -750,9 +825,15 @@
             pnlMain.Controls.Add(cbCrit);
             pnlMain.Controls.Add(btnRoll);
             pnlMain.Controls.Add(rtbFormula);
+            pnlMain.Controls.Add(btnD100);
+            pnlMain.Controls.Add(nudD20Bonus);
+            pnlMain.Controls.Add(lblD20Plus);
+            pnlMain.Controls.Add(btnD20);
             pnlMain.Controls.Add(btnHeal);
             pnlMain.Controls.Add(btnDamage);
             pnlMain.Controls.Add(nudHpAmount);
+            pnlMain.Controls.Add(nudMaxHpBonus);
+            pnlMain.Controls.Add(lblMaxHpBonus);
             pnlMain.Controls.Add(nudTempHp);
             pnlMain.Controls.Add(lblTempHp);
             pnlMain.Controls.Add(nudMaxHp);
@@ -772,6 +853,7 @@
             Controls.Add(msMenu);
             MainMenuStrip = msMenu;
             Name = "MainForm";
+            StartPosition = FormStartPosition.CenterScreen;
             Text = "DnDRoller";
             FormClosing += MainForm_FormClosing;
             Load += MainForm_Load;
@@ -784,7 +866,9 @@
             ((System.ComponentModel.ISupportInitialize)nudCurrentHp).EndInit();
             ((System.ComponentModel.ISupportInitialize)nudMaxHp).EndInit();
             ((System.ComponentModel.ISupportInitialize)nudTempHp).EndInit();
+            ((System.ComponentModel.ISupportInitialize)nudMaxHpBonus).EndInit();
             ((System.ComponentModel.ISupportInitialize)nudHpAmount).EndInit();
+            ((System.ComponentModel.ISupportInitialize)nudD20Bonus).EndInit();
             ResumeLayout(false);
             PerformLayout();
         }
@@ -817,9 +901,15 @@
         private NumericUpDown nudMaxHp;
         private Label lblTempHp;
         private NumericUpDown nudTempHp;
+        private Label lblMaxHpBonus;
+        private NumericUpDown nudMaxHpBonus;
         private NumericUpDown nudHpAmount;
         private Button btnDamage;
         private Button btnHeal;
+        private Button btnD20;
+        private Label lblD20Plus;
+        private NumericUpDown nudD20Bonus;
+        private Button btnD100;
         private RichTextBox rtbFormula;
         private Button btnRoll;
         private CheckBox cbCrit;
@@ -855,5 +945,6 @@
         private ToolStripMenuItem mnuShowAbilities;
         private ToolStripMenuItem mnuShowSaves;
         private ToolStripMenuItem mnuShowSkills;
+        private ToolStripMenuItem mnuShowResources;
     }
 }

@@ -23,6 +23,18 @@
     "Perception": "Proficient",
     "Survival": "Proficient"
   },
+  "Resources": [
+    {
+      "Name": "Second Wind",
+      "Current": 1,
+      "Max": 1
+    },
+    {
+      "Name": "Action Surge",
+      "Current": 1,
+      "Max": 1
+    }
+  ],
   "Attacks": [
     {
       "Name": "Longsword",
@@ -48,10 +60,6 @@
       "Name": "Second Wind",
       "Formula": "1d10 + 3 Healing",
       "Notes": "Bonus action, 1/short rest"
-    },
-    {
-      "Name": "Initiative",
-      "Formula": "1 Check"
     },
     {
       "Name": "Athletics",

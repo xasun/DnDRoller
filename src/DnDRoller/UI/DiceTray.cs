@@ -285,7 +285,7 @@ public sealed class DiceTray : UserControl
     public void ClearResult() => Post(new { type = "clearResult" });
 
     /// <summary>
-    ///  Shows the hit points (top-left corner) and the Armor Class (bottom-left corner) over the webcam image,
+    ///  Shows the hit points (bottom-left corner) and the Armor Class (bottom-right corner) over the webcam image,
     ///  until changed; null hides them. Unlike the result, <see cref="ClearResult"/> does not remove them.
     ///  With <paramref name="animate"/>, a change of the hit points flashes red (damage) or green (healing).
     /// </summary>

@@ -34,6 +34,9 @@ public class AppSettings
     /// <summary>View > Skills shown.</summary>
     public bool ShowSkills { get; set; } = true;
 
+    /// <summary>View > Resources shown.</summary>
+    public bool ShowResources { get; set; } = true;
+
     private static readonly JsonSerializerOptions writeOptions = new() { WriteIndented = true };
 
     private static string Folder =>

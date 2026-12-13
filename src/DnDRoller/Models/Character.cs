@@ -20,11 +20,20 @@ public class Character
     /// <summary>Temporary hit points, lost first; null for none.</summary>
     public int? TempHp { get; set; }
 
+    /// <summary>
+    ///  Increase of the hit point maximum (Heroes' Feast, Aid…), added to <see cref="MaxHp"/>; null for none.
+    ///  Change it with <see cref="SetMaxHpBonus"/>, which also changes the current hit points.
+    /// </summary>
+    public int? MaxHpBonus { get; set; }
+
     /// <summary>Armor Class, changes included (shield, Shield of Faith…); null if not entered.</summary>
     public int? ArmorClass { get; set; }
 
     /// <summary>The six ability scores; null if not entered (all 10).</summary>
     public AbilityScores? Abilities { get; set; }
+
+    /// <summary>Bonus added to the Dexterity modifier for the initiative (Alert, Jack of All Trades…); null for none.</summary>
+    public int? InitiativeBonus { get; set; }
 
     /// <summary>Proficiency bonus entered by hand; null to calculate it from the level (<see cref="ProficiencyBonusValue"/>).</summary>
     public int? ProficiencyBonus { get; set; }
@@ -34,6 +43,9 @@ public class Character
 
     /// <summary>Skills (by <see cref="Skill.Name"/>) the character is proficient in. Missing = not proficient; null if none.</summary>
     public Dictionary<string, Proficiency>? SkillProficiencies { get; set; }
+
+    /// <summary>Resources spent and recovered (Ki points, Rage…), in the order shown; null if none.</summary>
+    public List<Resource>? Resources { get; set; }
 
     public List<Attack> Attacks { get; set; } = [];
     public List<Bonus> Bonuses { get; set; } = [];
@@ -54,6 +66,10 @@ public class Character
 
     public Proficiency SkillProficiency(Skill skill) =>
         SkillProficiencies?.GetValueOrDefault(skill.Name) ?? Proficiency.None;
+
+    /// <summary>Initiative bonus: Dexterity modifier + <see cref="InitiativeBonus"/>.</summary>
+    [JsonIgnore]
+    public int Initiative => AbilityModifier(Ability.Dexterity) + (InitiativeBonus ?? 0);
 
     /// <summary>Saving throw bonus: ability modifier + proficiency bonus if proficient (twice with expertise).</summary>
     public int SaveBonus(Ability ability) =>
@@ -89,9 +105,33 @@ public class Character
         return proficiencies.Count == 0 ? null : proficiencies;
     }
 
-    /// <summary>Current hit points, full (<see cref="MaxHp"/>) when not entered.</summary>
+    /// <summary>Hit point maximum with its increase (<see cref="MaxHpBonus"/>); null if no maximum is entered.</summary>
     [JsonIgnore]
-    public int Hp => CurrentHp ?? MaxHp ?? 0;
+    public int? EffectiveMaxHp => MaxHp is int max ? max + (MaxHpBonus ?? 0) : null;
+
+    /// <summary>Current hit points, full (<see cref="EffectiveMaxHp"/>) when not entered.</summary>
+    [JsonIgnore]
+    public int Hp => CurrentHp ?? EffectiveMaxHp ?? 0;
+
+    /// <summary>
+    ///  Changes the increase of the hit point maximum. As with Heroes' Feast or Aid, the current hit points
+    ///  go up by the same amount; when it goes down (the effect ends), they are only lowered to the new maximum.
+    /// </summary>
+    public void SetMaxHpBonus(int? bonus)
+    {
+        bonus = bonus is > 0 ? bonus : null;
+        int delta = (bonus ?? 0) - (MaxHpBonus ?? 0);
+        int hp = Hp;
+        MaxHpBonus = bonus;
+        if (delta > 0)
+        {
+            CurrentHp = hp + delta;
+        }
+        else if (EffectiveMaxHp is int max && hp > max)
+        {
+            CurrentHp = max;
+        }
+    }
 
     /// <summary>
     ///  Takes damage: the temporary hit points are lost first, then the current ones, down to 0.
@@ -110,7 +150,7 @@ public class Character
     }
 
     /// <summary>
-    ///  Heals: the current hit points go up, never above <see cref="MaxHp"/> (no limit if it is not entered).
+    ///  Heals: the current hit points go up, never above <see cref="EffectiveMaxHp"/> (no limit if it is not entered).
     ///  Temporary hit points are not healed.
     /// </summary>
     public void Heal(int amount)
@@ -121,6 +161,6 @@ public class Character
         }
 
         int healed = Hp + amount;
-        CurrentHp = MaxHp is int max ? Math.Min(max, healed) : healed;
+        CurrentHp = EffectiveMaxHp is int max ? Math.Min(max, healed) : healed;
     }
 }

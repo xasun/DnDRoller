@@ -23,6 +23,10 @@ public static class ResultFormatter
         var damage = result.Damage;
         List<ResultSegment> segments = [];
         Color neutral = DamageColors.Default;
+        if (result.IsNamedRoll)
+        {
+            return [NamedRoll(result)];
+        }
 
         for (int i = 0; i < result.Attacks.Count; i++)
         {
@@ -73,6 +77,10 @@ public static class ResultFormatter
     public static List<ResultSegment> ToLines(RollResult result)
     {
         Color neutral = DamageColors.Default;
+        if (result.IsNamedRoll)
+        {
+            return [NamedRoll(result)];
+        }
         // Only the total of an attack roll or a check, e.g. "Arcana 13": the d20 and the bonus are in the app.
         List<ResultSegment> lines = [.. result.Attacks.Select(a =>
             new ResultSegment(DescribeAttack(a, result.CheckName, withDie: false), neutral))];
@@ -88,6 +96,10 @@ public static class ResultFormatter
         return lines;
     }
 
+    /// <summary>E.g. "d100 47" in bold (see <see cref="RollResult.IsNamedRoll"/>).</summary>
+    private static ResultSegment NamedRoll(RollResult result) =>
+        new($"{result.CheckName} {result.TotalDamage}", DamageColors.Default, Bold: true);
+
     /// <summary>
     ///  How the result was reached, one line per attack roll and per damage type, for the tooltip of a result:
     ///  <code>
@@ -98,13 +110,14 @@ public static class ResultFormatter
     /// </summary>
     public static string ToDetailText(RollResult result)
     {
-        return string.Join(Environment.NewLine, result.Details.Select(d => DescribeDetail(d, result.CheckName)));
+        return string.Join(Environment.NewLine, result.Details.Select(d =>
+            DescribeDetail(d, result.CheckName, result.IsNamedRoll)));
     }
 
-    private static string DescribeDetail(RollDetail detail, string? checkName)
+    private static string DescribeDetail(RollDetail detail, string? checkName, bool namedRoll)
     {
         bool d20Roll = detail.Label is "Attack" or "Check";
-        string label = detail.Label == "Check" && checkName is not null ? checkName : detail.Label;
+        string label = (detail.Label == "Check" || namedRoll) && checkName is not null ? checkName : detail.Label;
         var text = new System.Text.StringBuilder($"{label} {detail.Total} =");
         for (int i = 0; i < detail.Terms.Count; i++)
         {

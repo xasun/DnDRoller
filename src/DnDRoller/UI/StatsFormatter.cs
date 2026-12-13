@@ -18,7 +18,7 @@ public static class StatsFormatter
         string? hp = null;
         if (character.MaxHp is not null || character.CurrentHp is not null)
         {
-            string max = character.MaxHp is int m ? $" / {m}" : "";
+            string max = character.EffectiveMaxHp is int m ? $" / {m}" : "";
             string temp = character.TempHp is int t and > 0 ? $" (+{t})" : "";
             hp = $"HP {character.Hp}{max}{temp}";
         }

@@ -33,6 +33,7 @@ public partial class MainForm : Form
         mnuShowAbilities.Checked = settings.ShowAbilities;
         mnuShowSaves.Checked = settings.ShowSaves;
         mnuShowSkills.Checked = settings.ShowSkills;
+        mnuShowResources.Checked = settings.ShowResources;
         isPopulating = false;
         ApplySheetSections();
 
@@ -42,10 +43,15 @@ public partial class MainForm : Form
     /// <summary>
     ///  A NumericUpDown only takes the typed number when it loses the focus, and a click on the window's
     ///  background or on a label does not take it away: such a click now confirms the number and leaves the box.
+    ///  It also unselects the selected resource of the sheet panel.
     /// </summary>
     private void CommitEditsOnBackgroundClick(Control parent)
     {
-        parent.MouseDown += (_, _) => CommitPendingEdit();
+        parent.MouseDown += (_, _) =>
+        {
+            CommitPendingEdit();
+            characterSheet.ClearResourceSelection();
+        };
         foreach (Control child in parent.Controls)
         {
             if (child is Label or Panel or GroupBox)
@@ -103,12 +109,31 @@ public partial class MainForm : Form
         Roll();
     }
 
+    /// <summary>
+    ///  Any d20 roll not on the sheet: d20 + the bonus box, with Advantage / Disadvantage and the check part
+    ///  of the active bonuses (Guidance), like a skill. E.g. "d20 17 (d20 12 + 5)".
+    /// </summary>
+    private void BtnD20_Click(object? sender, EventArgs e)
+    {
+        Roll($"{(int)nudD20Bonus.Value} Check", "d20");
+    }
+
+    /// <summary>Percentile roll, alone: "d100 47".</summary>
+    private void BtnD100_Click(object? sender, EventArgs e)
+    {
+        Roll("1d100", "d100", plain: true);
+    }
+
     // True while the 3D dice are rolling: other rolls are ignored until they stop.
     private bool isRolling;
 
     /// <param name="formulaText">Formula to roll instead of the input box (a saving throw or skill of the sheet).</param>
     /// <param name="checkName">Name shown instead of "Check" in the result (<see cref="RollResult.CheckName"/>).</param>
-    private async void Roll(string? formulaText = null, string? checkName = null)
+    /// <param name="plain">
+    ///  Only the formula (the d100): no active bonus, and the Critical hit, x2 and Advantage / Disadvantage boxes
+    ///  are ignored (Critical hit stays checked for the next roll).
+    /// </param>
+    private async void Roll(string? formulaText = null, string? checkName = null, bool plain = false)
     {
         if (isRolling)
         {
@@ -119,14 +144,20 @@ public partial class MainForm : Form
         // The sources name the bonus each die comes from, in the detail of the result.
         List<FormulaSource> sources = [];
         // A check-only formula ("5 Check") only takes the check part of the bonuses (Guidance), not their damage.
-        string formula = FormulaRoller.Combine(formulaText ?? rtbFormula.Text,
-            character.Bonuses.Where(b => b.Active).Select(b => (b.Name, b.Formula)), sources);
-        bool critical = cbCrit.Checked;
-        int multiplier = cbx2.Checked ? 2 : 1;
-        RollMode mode = cbAdvantage.Checked ? RollMode.Advantage
+        string formula = plain
+            ? formulaText ?? rtbFormula.Text
+            : FormulaRoller.Combine(formulaText ?? rtbFormula.Text,
+                character.Bonuses.Where(b => b.Active).Select(b => (b.Name, b.Formula)), sources);
+        bool critical = !plain && cbCrit.Checked;
+        int multiplier = !plain && cbx2.Checked ? 2 : 1;
+        RollMode mode = plain ? RollMode.Normal
+            : cbAdvantage.Checked ? RollMode.Advantage
             : cbDisadvantage.Checked ? RollMode.Disadvantage
             : RollMode.Normal;
-        cbCrit.Checked = false;
+        if (!plain)
+        {
+            cbCrit.Checked = false;
+        }
 
         RollResult? result;
         if (cbDice3D.Checked)
@@ -645,6 +676,18 @@ public partial class MainForm : Form
         HitPointsChanged();
     }
 
+    /// <summary>Increase of the maximum (Heroes' Feast, Aid…): the current hit points follow it (see SetMaxHpBonus).</summary>
+    private void NudMaxHpBonus_ValueChanged(object? sender, EventArgs e)
+    {
+        if (isPopulating)
+        {
+            return;
+        }
+
+        character.SetMaxHpBonus((int)nudMaxHpBonus.Value);
+        HitPointsChanged();
+    }
+
     private void NudAc_ValueChanged(object? sender, EventArgs e)
     {
         if (isPopulating)
@@ -687,6 +730,7 @@ public partial class MainForm : Form
             SetValue(nudMaxHp, character.MaxHp ?? 0);
             SetValue(nudCurrentHp, character.Hp);
             SetValue(nudTempHp, character.TempHp ?? 0);
+            SetValue(nudMaxHpBonus, character.MaxHpBonus ?? 0);
             SetValue(nudAc, character.ArmorClass ?? 0);
         }
         finally
@@ -744,6 +788,7 @@ public partial class MainForm : Form
         settings.ShowAbilities = mnuShowAbilities.Checked;
         settings.ShowSaves = mnuShowSaves.Checked;
         settings.ShowSkills = mnuShowSkills.Checked;
+        settings.ShowResources = mnuShowResources.Checked;
         settings.Save();
         ApplySheetSections();
     }
@@ -754,6 +799,7 @@ public partial class MainForm : Form
         characterSheet.ShowAbilities = mnuShowAbilities.Checked;
         characterSheet.ShowSaves = mnuShowSaves.Checked;
         characterSheet.ShowSkills = mnuShowSkills.Checked;
+        characterSheet.ShowResources = mnuShowResources.Checked;
         characterSheet.Visible = characterSheet.HasVisibleSection;
         PerformLayout();
         FitWindowToSheet();
@@ -997,8 +1043,8 @@ public partial class MainForm : Form
     /// <summary>Sheet with no name, class, level, hit points, AC, attack or bonus: nothing to save.</summary>
     private static bool IsEmpty(Character p) =>
         string.IsNullOrWhiteSpace(p.Name) && string.IsNullOrWhiteSpace(p.Class) && p.Level is null
-        && p.MaxHp is null && p.CurrentHp is null && p.TempHp is null && p.ArmorClass is null
-        && p.Abilities is null && p.ProficiencyBonus is null && p.SaveProficiencies is null && p.SkillProficiencies is null
+        && p.MaxHp is null && p.CurrentHp is null && p.TempHp is null && p.MaxHpBonus is null && p.ArmorClass is null
+        && p.Abilities is null && p.ProficiencyBonus is null && p.InitiativeBonus is null && p.Resources is null && p.SaveProficiencies is null && p.SkillProficiencies is null
         && p.Attacks.Count == 0 && p.Bonuses.Count == 0;
 
     private string DisplayName => string.IsNullOrWhiteSpace(character.Name) ? "Unnamed" : character.Name;

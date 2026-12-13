@@ -16,8 +16,12 @@ public sealed class RollResult
     /// <summary>
     ///  Name shown instead of "Check" for the checks, e.g. "Athletics" or "Strength save" when rolled from the sheet.
     ///  Set by the caller; null shows "Check".
+    ///  Also names a roll of untyped dice alone, e.g. "d100": shown "d100 47" (see <see cref="IsNamedRoll"/>).
     /// </summary>
     public string? CheckName { get; set; }
+
+    /// <summary>Untyped dice alone with a <see cref="CheckName"/> (the d100 button): shown as "d100 47", without a total.</summary>
+    public bool IsNamedRoll => CheckName is not null && Attacks.Count == 0 && Damage.Count == 1 && Damage.ContainsKey("Untyped");
 
     /// <summary>Damage (and healing) by type, in the order they appear in the formula.</summary>
     public Dictionary<string, int> Damage { get; } = [];

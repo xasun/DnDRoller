@@ -102,6 +102,29 @@ public static class CharacterStore
             bonus.Formula ??= "";
         }
 
+        // Skill names typed by hand: any case. "None" entries are the same as missing ones.
+        if (character.SkillProficiencies is { } skills)
+        {
+            // Indexer, not the copy constructor: "athletics" and "Athletics" both in the file must not throw.
+            character.SkillProficiencies = new(StringComparer.OrdinalIgnoreCase);
+            foreach (var (name, proficiency) in skills.Where(s => s.Value != Proficiency.None))
+            {
+                character.SkillProficiencies[name] = proficiency;
+            }
+        }
+        if (character.SaveProficiencies is { } saves)
+        {
+            character.SaveProficiencies = new(saves.Where(s => s.Value != Proficiency.None));
+        }
+        if (character.SkillProficiencies?.Count == 0)
+        {
+            character.SkillProficiencies = null;
+        }
+        if (character.SaveProficiencies?.Count == 0)
+        {
+            character.SaveProficiencies = null;
+        }
+
         return character;
     }
 

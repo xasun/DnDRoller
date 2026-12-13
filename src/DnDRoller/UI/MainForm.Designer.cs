@@ -29,6 +29,8 @@
         private void InitializeComponent()
         {
             components = new System.ComponentModel.Container();
+            pnlMain = new Panel();
+            characterSheet = new CharacterSheetPanel();
             msMenu = new MenuStrip();
             mnuFile = new ToolStripMenuItem();
             mnuNew = new ToolStripMenuItem();
@@ -41,6 +43,10 @@
             mnuWebcamOptions = new ToolStripMenuItem();
             mnuWebcamWindow = new ToolStripMenuItem();
             mnuShowStats = new ToolStripMenuItem();
+            mnuSheetSeparator = new ToolStripSeparator();
+            mnuShowAbilities = new ToolStripMenuItem();
+            mnuShowSaves = new ToolStripMenuItem();
+            mnuShowSkills = new ToolStripMenuItem();
             lblCharacter = new Label();
             txtCharacterName = new TextBox();
             lblClass = new Label();
@@ -88,6 +94,7 @@
             clbBonuses = new NotesCheckedListBox();
             resultToolTip = new ToolTip(components);
             msMenu.SuspendLayout();
+            pnlMain.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)nudLevel).BeginInit();
             ((System.ComponentModel.ISupportInitialize)nudAc).BeginInit();
             ((System.ComponentModel.ISupportInitialize)nudCurrentHp).BeginInit();
@@ -158,7 +165,7 @@
             //
             // mnuView
             //
-            mnuView.DropDownItems.AddRange(new ToolStripItem[] { mnuWebcamOptions, mnuWebcamWindow, mnuShowStats });
+            mnuView.DropDownItems.AddRange(new ToolStripItem[] { mnuWebcamOptions, mnuWebcamWindow, mnuShowStats, mnuSheetSeparator, mnuShowAbilities, mnuShowSaves, mnuShowSkills });
             mnuView.Name = "mnuView";
             mnuView.Size = new Size(44, 20);
             mnuView.Text = "&View";
@@ -185,10 +192,39 @@
             mnuShowStats.Text = "Show &HP and AC on webcam";
             mnuShowStats.CheckedChanged += MnuShowStats_CheckedChanged;
             //
+            // mnuSheetSeparator
+            //
+            mnuSheetSeparator.Name = "mnuSheetSeparator";
+            mnuSheetSeparator.Size = new Size(237, 6);
+            //
+            // mnuShowAbilities
+            //
+            mnuShowAbilities.CheckOnClick = true;
+            mnuShowAbilities.Name = "mnuShowAbilities";
+            mnuShowAbilities.Size = new Size(240, 22);
+            mnuShowAbilities.Text = "&Abilities";
+            mnuShowAbilities.CheckedChanged += MnuSheetSection_CheckedChanged;
+            //
+            // mnuShowSaves
+            //
+            mnuShowSaves.CheckOnClick = true;
+            mnuShowSaves.Name = "mnuShowSaves";
+            mnuShowSaves.Size = new Size(240, 22);
+            mnuShowSaves.Text = "Saving &throws";
+            mnuShowSaves.CheckedChanged += MnuSheetSection_CheckedChanged;
+            //
+            // mnuShowSkills
+            //
+            mnuShowSkills.CheckOnClick = true;
+            mnuShowSkills.Name = "mnuShowSkills";
+            mnuShowSkills.Size = new Size(240, 22);
+            mnuShowSkills.Text = "S&kills";
+            mnuShowSkills.CheckedChanged += MnuSheetSection_CheckedChanged;
+            //
             // lblCharacter
             //
             lblCharacter.AutoSize = true;
-            lblCharacter.Location = new Point(33, 39);
+            lblCharacter.Location = new Point(33, 15);
             lblCharacter.Name = "lblCharacter";
             lblCharacter.Size = new Size(73, 15);
             lblCharacter.TabIndex = 0;
@@ -196,7 +232,7 @@
             //
             // txtCharacterName
             //
-            txtCharacterName.Location = new Point(115, 36);
+            txtCharacterName.Location = new Point(115, 12);
             txtCharacterName.Name = "txtCharacterName";
             txtCharacterName.Size = new Size(300, 23);
             txtCharacterName.TabIndex = 1;
@@ -205,7 +241,7 @@
             // lblClass
             //
             lblClass.AutoSize = true;
-            lblClass.Location = new Point(435, 39);
+            lblClass.Location = new Point(435, 15);
             lblClass.Name = "lblClass";
             lblClass.Size = new Size(37, 15);
             lblClass.TabIndex = 2;
@@ -213,7 +249,7 @@
             //
             // txtClass
             //
-            txtClass.Location = new Point(480, 36);
+            txtClass.Location = new Point(480, 12);
             txtClass.Name = "txtClass";
             txtClass.Size = new Size(180, 23);
             txtClass.TabIndex = 3;
@@ -222,7 +258,7 @@
             // lblLevel
             //
             lblLevel.AutoSize = true;
-            lblLevel.Location = new Point(680, 39);
+            lblLevel.Location = new Point(680, 15);
             lblLevel.Name = "lblLevel";
             lblLevel.Size = new Size(37, 15);
             lblLevel.TabIndex = 4;
@@ -230,7 +266,7 @@
             //
             // nudLevel
             //
-            nudLevel.Location = new Point(725, 36);
+            nudLevel.Location = new Point(725, 12);
             nudLevel.Maximum = new decimal(new int[] { 30, 0, 0, 0 });
             nudLevel.Name = "nudLevel";
             nudLevel.Size = new Size(60, 23);
@@ -240,7 +276,7 @@
             // lblAc
             //
             lblAc.AutoSize = true;
-            lblAc.Location = new Point(805, 39);
+            lblAc.Location = new Point(805, 15);
             lblAc.Name = "lblAc";
             lblAc.Size = new Size(26, 15);
             lblAc.TabIndex = 6;
@@ -248,7 +284,7 @@
             //
             // nudAc
             //
-            nudAc.Location = new Point(835, 36);
+            nudAc.Location = new Point(835, 12);
             nudAc.Maximum = new decimal(new int[] { 99, 0, 0, 0 });
             nudAc.Name = "nudAc";
             nudAc.Size = new Size(55, 23);
@@ -259,7 +295,7 @@
             // lblHp
             //
             lblHp.AutoSize = true;
-            lblHp.Location = new Point(33, 70);
+            lblHp.Location = new Point(33, 46);
             lblHp.Name = "lblHp";
             lblHp.Size = new Size(26, 15);
             lblHp.TabIndex = 8;
@@ -267,7 +303,7 @@
             //
             // nudCurrentHp
             //
-            nudCurrentHp.Location = new Point(115, 67);
+            nudCurrentHp.Location = new Point(115, 43);
             nudCurrentHp.Maximum = new decimal(new int[] { 9999, 0, 0, 0 });
             nudCurrentHp.Name = "nudCurrentHp";
             nudCurrentHp.Size = new Size(65, 23);
@@ -278,7 +314,7 @@
             // lblMaxHp
             //
             lblMaxHp.AutoSize = true;
-            lblMaxHp.Location = new Point(184, 70);
+            lblMaxHp.Location = new Point(184, 46);
             lblMaxHp.Name = "lblMaxHp";
             lblMaxHp.Size = new Size(12, 15);
             lblMaxHp.TabIndex = 10;
@@ -286,7 +322,7 @@
             //
             // nudMaxHp
             //
-            nudMaxHp.Location = new Point(200, 67);
+            nudMaxHp.Location = new Point(200, 43);
             nudMaxHp.Maximum = new decimal(new int[] { 9999, 0, 0, 0 });
             nudMaxHp.Name = "nudMaxHp";
             nudMaxHp.Size = new Size(65, 23);
@@ -297,7 +333,7 @@
             // lblTempHp
             //
             lblTempHp.AutoSize = true;
-            lblTempHp.Location = new Point(280, 70);
+            lblTempHp.Location = new Point(280, 46);
             lblTempHp.Name = "lblTempHp";
             lblTempHp.Size = new Size(38, 15);
             lblTempHp.TabIndex = 12;
@@ -305,7 +341,7 @@
             //
             // nudTempHp
             //
-            nudTempHp.Location = new Point(324, 67);
+            nudTempHp.Location = new Point(324, 43);
             nudTempHp.Maximum = new decimal(new int[] { 9999, 0, 0, 0 });
             nudTempHp.Name = "nudTempHp";
             nudTempHp.Size = new Size(60, 23);
@@ -315,7 +351,7 @@
             //
             // nudHpAmount
             //
-            nudHpAmount.Location = new Point(410, 67);
+            nudHpAmount.Location = new Point(410, 43);
             nudHpAmount.Maximum = new decimal(new int[] { 9999, 0, 0, 0 });
             nudHpAmount.Name = "nudHpAmount";
             nudHpAmount.Size = new Size(60, 23);
@@ -324,7 +360,7 @@
             //
             // btnDamage
             //
-            btnDamage.Location = new Point(476, 66);
+            btnDamage.Location = new Point(476, 42);
             btnDamage.Name = "btnDamage";
             btnDamage.Size = new Size(75, 25);
             btnDamage.TabIndex = 15;
@@ -334,7 +370,7 @@
             //
             // btnHeal
             //
-            btnHeal.Location = new Point(557, 66);
+            btnHeal.Location = new Point(557, 42);
             btnHeal.Name = "btnHeal";
             btnHeal.Size = new Size(75, 25);
             btnHeal.TabIndex = 16;
@@ -345,7 +381,7 @@
             // rtbFormula
             //
             rtbFormula.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-            rtbFormula.Location = new Point(33, 105);
+            rtbFormula.Location = new Point(33, 81);
             rtbFormula.Name = "rtbFormula";
             rtbFormula.Size = new Size(997, 67);
             rtbFormula.TabIndex = 17;
@@ -354,7 +390,7 @@
             // btnRoll
             //
             btnRoll.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            btnRoll.Location = new Point(1036, 105);
+            btnRoll.Location = new Point(1036, 81);
             btnRoll.Name = "btnRoll";
             btnRoll.Size = new Size(112, 90);
             btnRoll.TabIndex = 20;
@@ -365,7 +401,7 @@
             // cbCrit
             //
             cbCrit.AutoSize = true;
-            cbCrit.Location = new Point(33, 176);
+            cbCrit.Location = new Point(33, 152);
             cbCrit.Name = "cbCrit";
             cbCrit.Size = new Size(80, 19);
             cbCrit.TabIndex = 18;
@@ -375,7 +411,7 @@
             // cbx2
             //
             cbx2.AutoSize = true;
-            cbx2.Location = new Point(119, 176);
+            cbx2.Location = new Point(119, 152);
             cbx2.Name = "cbx2";
             cbx2.Size = new Size(37, 19);
             cbx2.TabIndex = 19;
@@ -385,7 +421,7 @@
             // cbAdvantage
             //
             cbAdvantage.AutoSize = true;
-            cbAdvantage.Location = new Point(162, 176);
+            cbAdvantage.Location = new Point(162, 152);
             cbAdvantage.Name = "cbAdvantage";
             cbAdvantage.Size = new Size(80, 19);
             cbAdvantage.TabIndex = 42;
@@ -396,7 +432,7 @@
             // cbDisadvantage
             //
             cbDisadvantage.AutoSize = true;
-            cbDisadvantage.Location = new Point(248, 176);
+            cbDisadvantage.Location = new Point(248, 152);
             cbDisadvantage.Name = "cbDisadvantage";
             cbDisadvantage.Size = new Size(96, 19);
             cbDisadvantage.TabIndex = 43;
@@ -407,7 +443,7 @@
             // cbDice3D
             //
             cbDice3D.AutoSize = true;
-            cbDice3D.Location = new Point(360, 176);
+            cbDice3D.Location = new Point(360, 152);
             cbDice3D.Name = "cbDice3D";
             cbDice3D.Size = new Size(66, 19);
             cbDice3D.TabIndex = 31;
@@ -419,7 +455,7 @@
             //
             cmbBackground.DropDownStyle = ComboBoxStyle.DropDownList;
             cmbBackground.FormattingEnabled = true;
-            cmbBackground.Location = new Point(440, 173);
+            cmbBackground.Location = new Point(440, 149);
             cmbBackground.Name = "cmbBackground";
             cmbBackground.Size = new Size(240, 23);
             cmbBackground.TabIndex = 33;
@@ -428,7 +464,7 @@
             //
             // btnClearOverlay
             //
-            btnClearOverlay.Location = new Point(686, 172);
+            btnClearOverlay.Location = new Point(686, 148);
             btnClearOverlay.Name = "btnClearOverlay";
             btnClearOverlay.Size = new Size(130, 25);
             btnClearOverlay.TabIndex = 34;
@@ -438,7 +474,7 @@
             //
             // btnWebcamMessage
             //
-            btnWebcamMessage.Location = new Point(822, 172);
+            btnWebcamMessage.Location = new Point(822, 148);
             btnWebcamMessage.Name = "btnWebcamMessage";
             btnWebcamMessage.Size = new Size(110, 25);
             btnWebcamMessage.TabIndex = 41;
@@ -451,7 +487,7 @@
             lblTrayAway.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Right;
             lblTrayAway.BorderStyle = BorderStyle.FixedSingle;
             lblTrayAway.ForeColor = SystemColors.GrayText;
-            lblTrayAway.Location = new Point(708, 212);
+            lblTrayAway.Location = new Point(708, 188);
             lblTrayAway.Name = "lblTrayAway";
             lblTrayAway.Size = new Size(440, 230);
             lblTrayAway.TabIndex = 35;
@@ -462,7 +498,7 @@
             // rtbResult
             //
             rtbResult.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
-            rtbResult.Location = new Point(33, 212);
+            rtbResult.Location = new Point(33, 188);
             rtbResult.BackColor = SystemColors.Window;
             rtbResult.Name = "rtbResult";
             rtbResult.ReadOnly = true;
@@ -475,7 +511,7 @@
             // diceTray
             //
             diceTray.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Right;
-            diceTray.Location = new Point(708, 212);
+            diceTray.Location = new Point(708, 188);
             diceTray.Name = "diceTray";
             diceTray.Size = new Size(440, 230);
             diceTray.TabIndex = 32;
@@ -485,7 +521,7 @@
             // btnClear
             //
             btnClear.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
-            btnClear.Location = new Point(1089, 414);
+            btnClear.Location = new Point(1089, 390);
             btnClear.Name = "btnClear";
             btnClear.Size = new Size(59, 28);
             btnClear.TabIndex = 22;
@@ -497,7 +533,7 @@
             //
             lblBookmarks.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
             lblBookmarks.AutoSize = true;
-            lblBookmarks.Location = new Point(33, 457);
+            lblBookmarks.Location = new Point(33, 433);
             lblBookmarks.Name = "lblBookmarks";
             lblBookmarks.Size = new Size(68, 15);
             lblBookmarks.TabIndex = 23;
@@ -506,7 +542,7 @@
             // btnMoveBookmarkUp
             //
             btnMoveBookmarkUp.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
-            btnMoveBookmarkUp.Location = new Point(334, 451);
+            btnMoveBookmarkUp.Location = new Point(334, 427);
             btnMoveBookmarkUp.Name = "btnMoveBookmarkUp";
             btnMoveBookmarkUp.Size = new Size(35, 25);
             btnMoveBookmarkUp.TabIndex = 29;
@@ -517,7 +553,7 @@
             // btnMoveBookmarkDown
             //
             btnMoveBookmarkDown.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
-            btnMoveBookmarkDown.Location = new Point(375, 451);
+            btnMoveBookmarkDown.Location = new Point(375, 427);
             btnMoveBookmarkDown.Name = "btnMoveBookmarkDown";
             btnMoveBookmarkDown.Size = new Size(35, 25);
             btnMoveBookmarkDown.TabIndex = 30;
@@ -528,7 +564,7 @@
             // btnAddBookmark
             //
             btnAddBookmark.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
-            btnAddBookmark.Location = new Point(416, 451);
+            btnAddBookmark.Location = new Point(416, 427);
             btnAddBookmark.Name = "btnAddBookmark";
             btnAddBookmark.Size = new Size(112, 25);
             btnAddBookmark.TabIndex = 24;
@@ -539,7 +575,7 @@
             // btnEditBookmark
             //
             btnEditBookmark.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
-            btnEditBookmark.Location = new Point(534, 451);
+            btnEditBookmark.Location = new Point(534, 427);
             btnEditBookmark.Name = "btnEditBookmark";
             btnEditBookmark.Size = new Size(80, 25);
             btnEditBookmark.TabIndex = 25;
@@ -550,7 +586,7 @@
             // btnDeleteBookmark
             //
             btnDeleteBookmark.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
-            btnDeleteBookmark.Location = new Point(620, 451);
+            btnDeleteBookmark.Location = new Point(620, 427);
             btnDeleteBookmark.Name = "btnDeleteBookmark";
             btnDeleteBookmark.Size = new Size(80, 25);
             btnDeleteBookmark.TabIndex = 26;
@@ -565,7 +601,7 @@
             lbBookmarks.DrawMode = DrawMode.OwnerDrawFixed;
             lbBookmarks.FormattingEnabled = true;
             lbBookmarks.ItemHeight = 15;
-            lbBookmarks.Location = new Point(33, 482);
+            lbBookmarks.Location = new Point(33, 458);
             lbBookmarks.Name = "lbBookmarks";
             lbBookmarks.Size = new Size(667, 199);
             lbBookmarks.TabIndex = 27;
@@ -583,7 +619,7 @@
             //
             lblBonuses.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
             lblBonuses.AutoSize = true;
-            lblBonuses.Location = new Point(708, 457);
+            lblBonuses.Location = new Point(708, 433);
             lblBonuses.Name = "lblBonuses";
             lblBonuses.Size = new Size(50, 15);
             lblBonuses.TabIndex = 36;
@@ -592,7 +628,7 @@
             // btnMoveBonusUp
             //
             btnMoveBonusUp.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
-            btnMoveBonusUp.Location = new Point(814, 451);
+            btnMoveBonusUp.Location = new Point(814, 427);
             btnMoveBonusUp.Name = "btnMoveBonusUp";
             btnMoveBonusUp.Size = new Size(35, 25);
             btnMoveBonusUp.TabIndex = 44;
@@ -603,7 +639,7 @@
             // btnMoveBonusDown
             //
             btnMoveBonusDown.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
-            btnMoveBonusDown.Location = new Point(855, 451);
+            btnMoveBonusDown.Location = new Point(855, 427);
             btnMoveBonusDown.Name = "btnMoveBonusDown";
             btnMoveBonusDown.Size = new Size(35, 25);
             btnMoveBonusDown.TabIndex = 45;
@@ -614,7 +650,7 @@
             // btnAddBonus
             //
             btnAddBonus.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
-            btnAddBonus.Location = new Point(896, 451);
+            btnAddBonus.Location = new Point(896, 427);
             btnAddBonus.Name = "btnAddBonus";
             btnAddBonus.Size = new Size(80, 25);
             btnAddBonus.TabIndex = 37;
@@ -625,7 +661,7 @@
             // btnEditBonus
             //
             btnEditBonus.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
-            btnEditBonus.Location = new Point(982, 451);
+            btnEditBonus.Location = new Point(982, 427);
             btnEditBonus.Name = "btnEditBonus";
             btnEditBonus.Size = new Size(80, 25);
             btnEditBonus.TabIndex = 38;
@@ -636,7 +672,7 @@
             // btnDeleteBonus
             //
             btnDeleteBonus.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
-            btnDeleteBonus.Location = new Point(1068, 451);
+            btnDeleteBonus.Location = new Point(1068, 427);
             btnDeleteBonus.Name = "btnDeleteBonus";
             btnDeleteBonus.Size = new Size(80, 25);
             btnDeleteBonus.TabIndex = 39;
@@ -650,7 +686,7 @@
             clbBonuses.CheckOnClick = true;
             clbBonuses.FormattingEnabled = true;
             clbBonuses.IntegralHeight = false;
-            clbBonuses.Location = new Point(708, 482);
+            clbBonuses.Location = new Point(708, 458);
             clbBonuses.Name = "clbBonuses";
             clbBonuses.Size = new Size(440, 199);
             clbBonuses.TabIndex = 40;
@@ -663,56 +699,76 @@
             //
             resultToolTip.ShowAlways = true;
             //
+            // pnlMain
+            //
+            pnlMain.Dock = DockStyle.Fill;
+            pnlMain.Location = new Point(0, 24);
+            pnlMain.Name = "pnlMain";
+            pnlMain.Size = new Size(1160, 676);
+            pnlMain.TabIndex = 0;
+            //
+            // characterSheet
+            //
+            characterSheet.Dock = DockStyle.Left;
+            characterSheet.Location = new Point(0, 24);
+            characterSheet.Name = "characterSheet";
+            characterSheet.TabIndex = 1;
+            characterSheet.SheetChanged += CharacterSheet_SheetChanged;
+            characterSheet.RollRequested += CharacterSheet_RollRequested;
+            characterSheet.SizeChanged += CharacterSheet_SizeChanged;
+            //
             // MainForm
             //
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
             ClientSize = new Size(1160, 700);
-            Controls.Add(clbBonuses);
-            Controls.Add(btnDeleteBonus);
-            Controls.Add(btnEditBonus);
-            Controls.Add(btnAddBonus);
-            Controls.Add(btnMoveBonusDown);
-            Controls.Add(btnMoveBonusUp);
-            Controls.Add(lblBonuses);
-            Controls.Add(lbBookmarks);
-            Controls.Add(btnDeleteBookmark);
-            Controls.Add(btnEditBookmark);
-            Controls.Add(btnAddBookmark);
-            Controls.Add(btnMoveBookmarkDown);
-            Controls.Add(btnMoveBookmarkUp);
-            Controls.Add(lblBookmarks);
-            Controls.Add(btnClear);
-            Controls.Add(rtbResult);
-            Controls.Add(diceTray);
-            Controls.Add(btnWebcamMessage);
-            Controls.Add(lblTrayAway);
-            Controls.Add(btnClearOverlay);
-            Controls.Add(cmbBackground);
-            Controls.Add(cbDice3D);
-            Controls.Add(cbDisadvantage);
-            Controls.Add(cbAdvantage);
-            Controls.Add(cbx2);
-            Controls.Add(cbCrit);
-            Controls.Add(btnRoll);
-            Controls.Add(rtbFormula);
-            Controls.Add(btnHeal);
-            Controls.Add(btnDamage);
-            Controls.Add(nudHpAmount);
-            Controls.Add(nudTempHp);
-            Controls.Add(lblTempHp);
-            Controls.Add(nudMaxHp);
-            Controls.Add(lblMaxHp);
-            Controls.Add(nudCurrentHp);
-            Controls.Add(lblHp);
-            Controls.Add(nudAc);
-            Controls.Add(lblAc);
-            Controls.Add(nudLevel);
-            Controls.Add(lblLevel);
-            Controls.Add(txtClass);
-            Controls.Add(lblClass);
-            Controls.Add(txtCharacterName);
-            Controls.Add(lblCharacter);
+            pnlMain.Controls.Add(clbBonuses);
+            pnlMain.Controls.Add(btnDeleteBonus);
+            pnlMain.Controls.Add(btnEditBonus);
+            pnlMain.Controls.Add(btnAddBonus);
+            pnlMain.Controls.Add(btnMoveBonusDown);
+            pnlMain.Controls.Add(btnMoveBonusUp);
+            pnlMain.Controls.Add(lblBonuses);
+            pnlMain.Controls.Add(lbBookmarks);
+            pnlMain.Controls.Add(btnDeleteBookmark);
+            pnlMain.Controls.Add(btnEditBookmark);
+            pnlMain.Controls.Add(btnAddBookmark);
+            pnlMain.Controls.Add(btnMoveBookmarkDown);
+            pnlMain.Controls.Add(btnMoveBookmarkUp);
+            pnlMain.Controls.Add(lblBookmarks);
+            pnlMain.Controls.Add(btnClear);
+            pnlMain.Controls.Add(rtbResult);
+            pnlMain.Controls.Add(diceTray);
+            pnlMain.Controls.Add(btnWebcamMessage);
+            pnlMain.Controls.Add(lblTrayAway);
+            pnlMain.Controls.Add(btnClearOverlay);
+            pnlMain.Controls.Add(cmbBackground);
+            pnlMain.Controls.Add(cbDice3D);
+            pnlMain.Controls.Add(cbDisadvantage);
+            pnlMain.Controls.Add(cbAdvantage);
+            pnlMain.Controls.Add(cbx2);
+            pnlMain.Controls.Add(cbCrit);
+            pnlMain.Controls.Add(btnRoll);
+            pnlMain.Controls.Add(rtbFormula);
+            pnlMain.Controls.Add(btnHeal);
+            pnlMain.Controls.Add(btnDamage);
+            pnlMain.Controls.Add(nudHpAmount);
+            pnlMain.Controls.Add(nudTempHp);
+            pnlMain.Controls.Add(lblTempHp);
+            pnlMain.Controls.Add(nudMaxHp);
+            pnlMain.Controls.Add(lblMaxHp);
+            pnlMain.Controls.Add(nudCurrentHp);
+            pnlMain.Controls.Add(lblHp);
+            pnlMain.Controls.Add(nudAc);
+            pnlMain.Controls.Add(lblAc);
+            pnlMain.Controls.Add(nudLevel);
+            pnlMain.Controls.Add(lblLevel);
+            pnlMain.Controls.Add(txtClass);
+            pnlMain.Controls.Add(lblClass);
+            pnlMain.Controls.Add(txtCharacterName);
+            pnlMain.Controls.Add(lblCharacter);
+            Controls.Add(pnlMain);
+            Controls.Add(characterSheet);
             Controls.Add(msMenu);
             MainMenuStrip = msMenu;
             Name = "MainForm";
@@ -721,6 +777,8 @@
             Load += MainForm_Load;
             msMenu.ResumeLayout(false);
             msMenu.PerformLayout();
+            pnlMain.ResumeLayout(false);
+            pnlMain.PerformLayout();
             ((System.ComponentModel.ISupportInitialize)nudLevel).EndInit();
             ((System.ComponentModel.ISupportInitialize)nudAc).EndInit();
             ((System.ComponentModel.ISupportInitialize)nudCurrentHp).EndInit();
@@ -791,5 +849,11 @@
         private Button btnDeleteBonus;
         private NotesCheckedListBox clbBonuses;
         private ToolTip resultToolTip;
+        private Panel pnlMain;
+        private CharacterSheetPanel characterSheet;
+        private ToolStripSeparator mnuSheetSeparator;
+        private ToolStripMenuItem mnuShowAbilities;
+        private ToolStripMenuItem mnuShowSaves;
+        private ToolStripMenuItem mnuShowSkills;
     }
 }

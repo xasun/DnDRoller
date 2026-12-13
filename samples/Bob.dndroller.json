@@ -5,6 +5,24 @@
   "MaxHp": 28,
   "CurrentHp": 28,
   "ArmorClass": 18,
+  "Abilities": {
+    "Strength": 16,
+    "Dexterity": 12,
+    "Constitution": 14,
+    "Intelligence": 10,
+    "Wisdom": 12,
+    "Charisma": 8
+  },
+  "SaveProficiencies": {
+    "Strength": "Proficient",
+    "Constitution": "Proficient"
+  },
+  "SkillProficiencies": {
+    "Athletics": "Proficient",
+    "Intimidation": "Proficient",
+    "Perception": "Proficient",
+    "Survival": "Proficient"
+  },
   "Attacks": [
     {
       "Name": "Longsword",
@@ -33,11 +51,11 @@
     },
     {
       "Name": "Initiative",
-      "Formula": "1d20 + 1"
+      "Formula": "1 Check"
     },
     {
       "Name": "Athletics",
-      "Formula": "1d20 + 5"
+      "Formula": "5 Check"
     }
   ],
   "Bonuses": [

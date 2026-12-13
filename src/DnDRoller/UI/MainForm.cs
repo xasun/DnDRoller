@@ -28,6 +28,14 @@ public partial class MainForm : Form
         diceTray.CamerasChanged += DiceTray_CamerasChanged;
         diceTray.WebcamFailed += DiceTray_WebcamFailed;
         CommitEditsOnBackgroundClick(this);
+
+        isPopulating = true;
+        mnuShowAbilities.Checked = settings.ShowAbilities;
+        mnuShowSaves.Checked = settings.ShowSaves;
+        mnuShowSkills.Checked = settings.ShowSkills;
+        isPopulating = false;
+        ApplySheetSections();
+
         ShowCharacter();
     }
 
@@ -98,7 +106,9 @@ public partial class MainForm : Form
     // True while the 3D dice are rolling: other rolls are ignored until they stop.
     private bool isRolling;
 
-    private async void Roll()
+    /// <param name="formulaText">Formula to roll instead of the input box (a saving throw or skill of the sheet).</param>
+    /// <param name="checkName">Name shown instead of "Check" in the result (<see cref="RollResult.CheckName"/>).</param>
+    private async void Roll(string? formulaText = null, string? checkName = null)
     {
         if (isRolling)
         {
@@ -108,7 +118,8 @@ public partial class MainForm : Form
         // Read the options now: the boxes may change while the dice roll.
         // The sources name the bonus each die comes from, in the detail of the result.
         List<FormulaSource> sources = [];
-        string formula = FormulaRoller.Combine(rtbFormula.Text,
+        // A check-only formula ("5 Check") only takes the check part of the bonuses (Guidance), not their damage.
+        string formula = FormulaRoller.Combine(formulaText ?? rtbFormula.Text,
             character.Bonuses.Where(b => b.Active).Select(b => (b.Name, b.Formula)), sources);
         bool critical = cbCrit.Checked;
         int multiplier = cbx2.Checked ? 2 : 1;
@@ -144,6 +155,7 @@ public partial class MainForm : Form
 
         if (result != null)
         {
+            result.CheckName = checkName;
             PrependResult(ResultFormatter.ToSegments(result), ResultFormatter.ToDetailText(result));
             if (IsWebcamMode)
             {
@@ -412,7 +424,7 @@ public partial class MainForm : Form
         var dialog = new WebcamViewDialog(settings.WebcamTilt, settings.WebcamHeight)
         {
             StartPosition = FormStartPosition.Manual,
-            Location = PointToScreen(new Point(diceTray.Left, diceTray.Top)),
+            Location = diceTray.PointToScreen(Point.Empty),
         };
         dialog.ViewChanged += (_, _) =>
         {
@@ -489,7 +501,7 @@ public partial class MainForm : Form
         webcamWindow = null;
 
         SuspendLayout();
-        diceTray.Parent = this;
+        diceTray.Parent = pnlMain;
         diceTray.Dock = DockStyle.None;
         diceTray.Bounds = lblTrayAway.Bounds;
         diceTray.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Right;
@@ -706,6 +718,77 @@ public partial class MainForm : Form
 
     #endregion
 
+    #region Abilities, saving throws and skills
+
+    /// <summary>Width of the sheet panel the window was last sized for (0 when hidden).</summary>
+    private int sheetWidth;
+
+    private void CharacterSheet_SheetChanged(object? sender, EventArgs e)
+    {
+        MarkDirty();
+    }
+
+    /// <summary>Rolls the clicked saving throw or skill: d20 + its bonus, with the Advantage / Disadvantage boxes.</summary>
+    private void CharacterSheet_RollRequested(object? sender, SheetRollEventArgs e)
+    {
+        Roll($"{e.Bonus} Check", e.Name);
+    }
+
+    private void MnuSheetSection_CheckedChanged(object? sender, EventArgs e)
+    {
+        if (isPopulating)
+        {
+            return;
+        }
+
+        settings.ShowAbilities = mnuShowAbilities.Checked;
+        settings.ShowSaves = mnuShowSaves.Checked;
+        settings.ShowSkills = mnuShowSkills.Checked;
+        settings.Save();
+        ApplySheetSections();
+    }
+
+    /// <summary>Shows the sections checked in the View menu; the panel is hidden when none is.</summary>
+    private void ApplySheetSections()
+    {
+        characterSheet.ShowAbilities = mnuShowAbilities.Checked;
+        characterSheet.ShowSaves = mnuShowSaves.Checked;
+        characterSheet.ShowSkills = mnuShowSkills.Checked;
+        characterSheet.Visible = characterSheet.HasVisibleSection;
+        PerformLayout();
+        FitWindowToSheet();
+    }
+
+    /// <summary>The panel's width follows its sections (and the window height, when they wrap into columns).</summary>
+    private void CharacterSheet_SizeChanged(object? sender, EventArgs e)
+    {
+        FitWindowToSheet();
+    }
+
+    /// <summary>
+    ///  Widens or narrows the window by the change of the panel's width, so the rest of the window keeps its size.
+    ///  Not when maximized, and never wider than the screen.
+    /// </summary>
+    private void FitWindowToSheet()
+    {
+        // Not characterSheet.Visible: it stays false until the window is shown.
+        int width = characterSheet.HasVisibleSection ? characterSheet.Width : 0;
+        if (width == sheetWidth)
+        {
+            return;
+        }
+
+        int change = width - sheetWidth;
+        sheetWidth = width;
+        if (WindowState == FormWindowState.Normal)
+        {
+            // FromRectangle, not FromControl: also called from the constructor, before the window handle exists.
+            Width = Math.Min(Width + change, Screen.FromRectangle(Bounds).WorkingArea.Width);
+        }
+    }
+
+    #endregion
+
     #region Character: new, open, save
 
     private void MnuNew_Click(object? sender, EventArgs e)
@@ -791,6 +874,8 @@ public partial class MainForm : Form
 
         // 0 means "no level": the property is then not written to the file.
         character.Level = nudLevel.Value == 0 ? null : (int)nudLevel.Value;
+        // The calculated proficiency bonus follows the level.
+        characterSheet.RefreshBonuses();
         MarkDirty();
     }
 
@@ -913,6 +998,7 @@ public partial class MainForm : Form
     private static bool IsEmpty(Character p) =>
         string.IsNullOrWhiteSpace(p.Name) && string.IsNullOrWhiteSpace(p.Class) && p.Level is null
         && p.MaxHp is null && p.CurrentHp is null && p.TempHp is null && p.ArmorClass is null
+        && p.Abilities is null && p.ProficiencyBonus is null && p.SaveProficiencies is null && p.SkillProficiencies is null
         && p.Attacks.Count == 0 && p.Bonuses.Count == 0;
 
     private string DisplayName => string.IsNullOrWhiteSpace(character.Name) ? "Unnamed" : character.Name;
@@ -944,6 +1030,7 @@ public partial class MainForm : Form
         }
 
         UpdateWebcamStats();
+        characterSheet.ShowCharacter(character);
         RefreshBookmarks();
         RefreshBonuses();
         UpdateTitle();

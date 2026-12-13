@@ -1,0 +1,28 @@
+namespace DnDRoller.Models;
+
+/// <summary>
+///  Result of a formula: attack rolls (word "Attack") and damage by type.
+/// </summary>
+public sealed class RollResult
+{
+    /// <summary>
+    ///  Types that heal instead of dealing damage: excluded from the total and never doubled by a critical hit.
+    /// </summary>
+    private static readonly HashSet<string> HealTypes = new(StringComparer.OrdinalIgnoreCase) { "Heal", "Healing", "Soin" };
+
+    public List<AttackRoll> Attacks { get; } = [];
+
+    /// <summary>Damage (and healing) by type, in the order they appear in the formula.</summary>
+    public Dictionary<string, int> Damage { get; } = [];
+
+    /// <summary>True if the damage dice were doubled (box checked or natural 20).</summary>
+    public bool Critical { get; set; }
+
+    /// <summary>Sum of the damage, healing excluded.</summary>
+    public int TotalDamage => Damage.Where(d => !IsHeal(d.Key)).Sum(d => d.Value);
+
+    /// <summary>True if the formula only contains healing (no damage type).</summary>
+    public bool HealingOnly => Damage.Count > 0 && Damage.Keys.All(IsHeal);
+
+    public static bool IsHeal(string type) => HealTypes.Contains(type.Trim());
+}

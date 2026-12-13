@@ -1,0 +1,35 @@
+{
+  "Name": "Alder",
+  "Class": "Warlock",
+  "Level": 22,
+  "Attacks": [
+    {
+      "Name": "Rapier of Luck",
+      "Formula": "19 Attack + (1d8 + 12) Radiant + 3d6 Force"
+    },
+    {
+      "Name": "Eldritch Blast",
+      "Formula": "22 attack + (1d10 +24) Force",
+      "Notes": "Cantrip"
+    },
+    {
+      "Name": "Pourcentage",
+      "Formula": "1d100"
+    },
+    {
+      "Name": "1d20 + 8 Initiative",
+      "Formula": "1d100"
+    }
+  ],
+  "Bonuses": [
+    {
+      "Name": "1st Round",
+      "Formula": "1d4 Radiant + 7 Bludgeoning"
+    },
+    {
+      "Name": "Eldritch Smite",
+      "Formula": "(10d8 + 12) Force",
+      "Notes": "Bonus"
+    }
+  ]
+}

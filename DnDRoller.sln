@@ -1,0 +1,38 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.9.34714.143
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{3B1E6C2A-5D7F-4E8A-9C1B-2F4D6A8E0C13}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution Items", "{7C2D4E6F-8A1B-4C3D-9E5F-1A2B3C4D5E6F}"
+	ProjectSection(SolutionItems) = preProject
+		.editorconfig = .editorconfig
+		Directory.Build.props = Directory.Build.props
+		global.json = global.json
+		README.md = README.md
+	EndProjectSection
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DnDRoller", "src\DnDRoller\DnDRoller.csproj", "{A6F2C1D4-B824-4231-8993-127D1CB35406}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{A6F2C1D4-B824-4231-8993-127D1CB35406}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A6F2C1D4-B824-4231-8993-127D1CB35406}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A6F2C1D4-B824-4231-8993-127D1CB35406}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A6F2C1D4-B824-4231-8993-127D1CB35406}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{A6F2C1D4-B824-4231-8993-127D1CB35406} = {3B1E6C2A-5D7F-4E8A-9C1B-2F4D6A8E0C13}
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {708073A7-CC49-4BA2-8759-228EC88F9C8A}
+	EndGlobalSection
+EndGlobal

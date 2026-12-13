@@ -1,0 +1,16 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "DnDRoller",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build",
+      "program": "${workspaceFolder}/src/DnDRoller/bin/Debug/net11.0-windows/DnDRoller.exe",
+      "args": [],
+      "cwd": "${workspaceFolder}/src/DnDRoller",
+      "console": "internalConsole",
+      "stopAtEntry": false
+    }
+  ]
+}

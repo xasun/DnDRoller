@@ -1,0 +1,8 @@
+# Normalize line endings: stored as LF in git, checked out as CRLF on Windows (see .editorconfig).
+* text=auto eol=crlf
+
+# Binary files
+*.ico binary
+*.png binary
+*.jpg binary
+*.pdn binary

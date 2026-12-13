@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>DnDRoller 3D dice</title>
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #24513a; }
+    body.webcam { background: #000; }
+    canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+    /* Only the source of the video texture (see dice.js): kept in the page and playing, but covered by the canvas. */
+    video { position: absolute; left: 0; top: 0; width: 16px; height: 9px; }
+
+    /* Result over the webcam image (see the mockup in ticket 005). */
+    #overlay {
+      position: absolute; inset: 0; pointer-events: none;
+      font-family: "Segoe UI", Arial, sans-serif;
+      /* White halo: readable over any image. */
+      text-shadow: 0 0 2px #fff, 0 0 3px #fff, 0 0 5px #fff, 0 0 8px #fff;
+    }
+    #lines {
+      position: absolute; top: 4%; right: 4%; max-width: 70%;
+      text-align: right;
+      font-size: 9.5vh; line-height: 1.15;
+    }
+    #lines .bold { font-weight: bold; }
+    #critical {
+      position: absolute; left: 0; right: 0; bottom: 5%;
+      text-align: center; font-size: 13vh; font-weight: 900; color: #8b0000;
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./lib/three/three.module.js",
+        "cannon-es": "./lib/cannon-es/cannon-es.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <video id="webcam" autoplay muted playsinline></video>
+  <canvas id="scene"></canvas>
+  <div id="overlay" hidden>
+    <div id="lines"></div>
+    <div id="critical" hidden>CRITICAL HIT !</div>
+  </div>
+  <script type="module" src="./dice.js"></script>
+</body>
+</html>

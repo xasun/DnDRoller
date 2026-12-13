@@ -103,8 +103,46 @@ public sealed partial class FormulaRoller
     ///    which would otherwise take the bonus's type.</item>
     ///  </list>
     /// </summary>
-    public static string AddBonus(string formula, string bonus)
+    public static string AddBonus(string formula, string bonus) => AddBonus(formula, bonus, out _);
+
+    /// <summary>
+    ///  Like <see cref="Combine(string, IEnumerable{string})"/>, and lists in <paramref name="sources"/> the parts of the
+    ///  result that come from each bonus, so the roll's detail can name them (<see cref="ParseAndRoll"/>).
+    /// </summary>
+    /// <param name="bonuses">Name and formula of each bonus.</param>
+    /// <param name="sources">Filled with the bonus parts; ranges already in it are moved as text is inserted.</param>
+    public static string Combine(string formula, IEnumerable<(string Name, string Formula)> bonuses, List<FormulaSource> sources)
     {
+        foreach (var (name, bonus) in bonuses)
+        {
+            formula = AddBonus(formula, bonus, out var inserted);
+            // From the end, as AddBonus applies them: each insertion moves what is after it.
+            foreach (var (index, length) in inserted.OrderByDescending(i => i.Index))
+            {
+                for (int k = 0; k < sources.Count; k++)
+                {
+                    FormulaSource source = sources[k];
+                    if (source.Start >= index)
+                    {
+                        sources[k] = source with { Start = source.Start + length };
+                    }
+                    else if (source.Start + source.Length > index)
+                    {
+                        // Inserted inside an earlier bonus (its own attack roll): that range grows,
+                        // and the new one, added after it, wins when looking up a position.
+                        sources[k] = source with { Length = source.Length + length };
+                    }
+                }
+                sources.Add(new FormulaSource(index, length, name));
+            }
+        }
+        return formula;
+    }
+
+    /// <param name="inserted">Text added, as (index in <paramref name="formula"/>, length).</param>
+    private static string AddBonus(string formula, string bonus, out List<(int Index, int Length)> inserted)
+    {
+        inserted = [];
         // Split the bonus: amounts for the attack rolls, and damage segments ("1d6 Fire").
         List<string> attackParts = [];
         List<string> damage = [];
@@ -154,6 +192,7 @@ public sealed partial class FormulaRoller
             int lastWord = formulaParts.FindLastIndex(m => !IsInDiceFormat(PartText(m)) && !int.TryParse(PartText(m), out _));
             if (formula.Trim().Length == 0)
             {
+                inserted.Add((0, damageText.Length));
                 return damageText;
             }
             else if (lastWord < formulaParts.Count - 1)
@@ -171,6 +210,7 @@ public sealed partial class FormulaRoller
         foreach (var (index, text) in insertions.OrderByDescending(i => i.Index))
         {
             result = result.Insert(index, text);
+            inserted.Add((index, text.Length));
         }
         return result;
     }
@@ -178,11 +218,12 @@ public sealed partial class FormulaRoller
     /// <summary>
     ///  Like <see cref="ParseAndRoll"/>, but returns null instead of throwing when the formula is invalid.
     /// </summary>
-    public RollResult? TryRoll(string input, bool critical, int multiplier, RollMode mode = RollMode.Normal)
+    public RollResult? TryRoll(string input, bool critical, int multiplier, RollMode mode = RollMode.Normal,
+        IReadOnlyList<FormulaSource>? sources = null)
     {
         try
         {
-            return ParseAndRoll(input, critical, multiplier, mode);
+            return ParseAndRoll(input, critical, multiplier, mode, sources);
         }
         catch (Exception)
         {
@@ -190,20 +231,28 @@ public sealed partial class FormulaRoller
         }
     }
 
+    /// <summary>A die or number of a formula, and the bonus it comes from (null for the formula itself).</summary>
+    private readonly record struct Part(string Text, string? Source);
+
     /// <param name="critical">"Critical hit" box checked. A natural 20 on an attack roll also turns it on.</param>
     /// <param name="multiplier">Additional multiplier for damage dice ("x2" box).</param>
     /// <param name="mode">Advantage / disadvantage: each attack roll rolls two d20 and keeps the highest / lowest.</param>
-    public RollResult ParseAndRoll(string input, bool critical, int multiplier, RollMode mode = RollMode.Normal)
+    /// <param name="sources">Parts of the formula that come from bonuses (see <see cref="Combine(string, IEnumerable{ValueTuple{string, string}}, List{FormulaSource})"/>), to name them in <see cref="RollResult.Details"/>.</param>
+    public RollResult ParseAndRoll(string input, bool critical, int multiplier, RollMode mode = RollMode.Normal,
+        IReadOnlyList<FormulaSource>? sources = null)
     {
+        // The last range containing the position wins: a bonus inserted inside an earlier one.
+        string? SourceAt(int index) => sources?.LastOrDefault(s => s.Contains(index))?.Name;
+
         // Split the formula into segments: amounts followed (or not, for the last one) by a word.
-        List<(List<string> Parts, string? Word)> segments = [];
-        List<string> current = [];
+        List<(List<Part> Parts, string? Word)> segments = [];
+        List<Part> current = [];
         foreach (Match match in FormulaParts().Matches(input).Cast<Match>())
         {
             string part = PartText(match);
             if (IsInDiceFormat(part) || int.TryParse(part, out _))
             {
-                current.Add(part);
+                current.Add(new Part(part, SourceAt(match.Index)));
             }
             else
             {
@@ -214,14 +263,17 @@ public sealed partial class FormulaRoller
         segments.Add((current, null));
 
         RollResult result = new();
+        List<RollDetail> attackDetails = [];
 
         // Attack rolls first: a natural 20 makes the damage critical, wherever it is in the formula.
         foreach (var (parts, word) in segments)
         {
             if (word != null && AttackWords.Contains(word))
             {
-                var roll = RollAttack(mode, () => Sum(parts, 1, null));
+                List<RollTerm> terms = [];
+                var roll = RollAttack(mode, () => Sum(parts, 1, false, null, terms), terms);
                 result.Attacks.Add(roll);
+                attackDetails.Add(new RollDetail("Attack", roll.Total, terms));
                 critical |= roll.Die == 20;
             }
         }
@@ -229,6 +281,7 @@ public sealed partial class FormulaRoller
         result.Critical = critical;
         int diceFactor = (critical ? 2 : 1) * multiplier;
         var damage = result.Damage;
+        Dictionary<string, List<RollTerm>> damageTerms = [];
 
         foreach (var (parts, word) in segments)
         {
@@ -238,7 +291,13 @@ public sealed partial class FormulaRoller
             }
 
             // Healing is never doubled by a critical hit (the "x2" multiplier still applies).
-            int fixedValue = Sum(parts, word != null && RollResult.IsHeal(word) ? multiplier : diceFactor, word ?? "Untyped");
+            bool heal = word != null && RollResult.IsHeal(word);
+            string type = word ?? "Untyped";
+            if (!damageTerms.TryGetValue(type, out List<RollTerm>? terms))
+            {
+                terms = damageTerms[type] = [];
+            }
+            int fixedValue = Sum(parts, heal ? multiplier : diceFactor, critical && !heal, type, terms);
             // Amount left without a type at the end
             if (word == null)
             {
@@ -264,6 +323,8 @@ public sealed partial class FormulaRoller
             damage[type] = Math.Max(0, damage[type]);
         }
 
+        result.Details.AddRange(attackDetails);
+        result.Details.AddRange(damage.Select(d => new RollDetail(d.Key, d.Value, damageTerms[d.Key])));
         return result;
     }
 
@@ -271,30 +332,44 @@ public sealed partial class FormulaRoller
     ///  Rolls the d20 of an attack roll: one die, or two with advantage / disadvantage (highest / lowest kept).
     ///  The d20 are rolled before the bonus dice (same order as <see cref="PlanDice"/>).
     /// </summary>
-    private AttackRoll RollAttack(RollMode mode, Func<int> rollBonus)
+    /// <param name="terms">Receives the d20 first, then the bonus terms added by <paramref name="rollBonus"/>.</param>
+    private AttackRoll RollAttack(RollMode mode, Func<int> rollBonus, List<RollTerm> terms)
     {
         int first = rollDie(20, null);
+        AttackRoll roll;
         if (mode == RollMode.Normal)
         {
-            return new AttackRoll(first, rollBonus());
+            roll = new AttackRoll(first, rollBonus());
+        }
+        else
+        {
+            int second = rollDie(20, null);
+            int bonus = rollBonus();
+            bool keepFirst = mode == RollMode.Advantage ? first >= second : first <= second;
+            roll = keepFirst
+                ? new AttackRoll(first, bonus, mode, second)
+                : new AttackRoll(second, bonus, mode, first);
         }
 
-        int second = rollDie(20, null);
-        int bonus = rollBonus();
-        bool keepFirst = mode == RollMode.Advantage ? first >= second : first <= second;
-        return keepFirst
-            ? new AttackRoll(first, bonus, mode, second)
-            : new AttackRoll(second, bonus, mode, first);
+        terms.Insert(0, new RollTerm
+        {
+            Sides = 20,
+            Values = [roll.Die],
+            Discarded = roll.OtherDie is int other ? [other] : [],
+        });
+        return roll;
     }
 
     /// <summary>
     ///  Rolls the dice and adds the fixed numbers of a segment. The factor only applies to dice.
     /// </summary>
+    /// <param name="critical">True if <paramref name="diceFactor"/> includes a critical hit (for the detail).</param>
     /// <param name="damageType">Type the segment's dice belong to, null for an attack roll.</param>
-    private int Sum(List<string> parts, int diceFactor, string? damageType)
+    /// <param name="terms">Receives one term per dice group and per number.</param>
+    private int Sum(List<Part> parts, int diceFactor, bool critical, string? damageType, List<RollTerm> terms)
     {
         int fixedValue = 0;
-        foreach (string part in parts)
+        foreach (var (part, source) in parts)
         {
             // Dice to roll
             if (IsInDiceFormat(part))
@@ -303,12 +378,16 @@ public sealed partial class FormulaRoller
                 int numDice = int.Parse(part[..indexD]);
                 int numSides = int.Parse(part[(indexD + 1)..]);
 
-                fixedValue += RollDice(numDice, numSides, diceFactor, damageType);
+                RollTerm term = RollDice(numDice, numSides, diceFactor, critical, damageType, source);
+                terms.Add(term);
+                fixedValue += term.Total;
             }
             // Otherwise a fixed number
             else
             {
-                fixedValue += int.Parse(part);
+                int number = int.Parse(part);
+                terms.Add(new RollTerm { Sign = number < 0 ? -1 : 1, Values = [Math.Abs(number)], Source = source });
+                fixedValue += number;
             }
         }
         return fixedValue;
@@ -319,15 +398,23 @@ public sealed partial class FormulaRoller
         return DiceFormat().IsMatch(input);
     }
 
-    private int RollDice(int numDice, int numSides, int diceFactor, string? damageType)
+    private RollTerm RollDice(int numDice, int numSides, int diceFactor, bool critical, string? damageType, string? source)
     {
         // Negative dice ("-1d6") are rolled like the others and subtracted.
-        int result = 0;
+        List<int> values = [];
         for (int i = 0; i < Math.Abs(numDice); i++)
         {
-            result += rollDie(numSides, damageType);
+            values.Add(rollDie(numSides, damageType));
         }
 
-        return Math.Sign(numDice) * result * diceFactor;
+        return new RollTerm
+        {
+            Sides = numSides,
+            Sign = numDice < 0 ? -1 : 1,
+            Values = values,
+            Factor = diceFactor,
+            Critical = critical && diceFactor > 1,
+            Source = source,
+        };
     }
 }

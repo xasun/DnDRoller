@@ -87,6 +87,74 @@ public static class ResultFormatter
     }
 
     /// <summary>
+    ///  How the result was reached, one line per attack roll and per damage type, for the tooltip of a result:
+    ///  <code>
+    ///  Attack 22 = d20 [15, 8 discarded] + 7
+    ///  Radiant 20 = 1d8 [6] ×2 (critical) + 12 − 1d4 [2]
+    ///  Slashing 4 = 1d6 [2] + 2 (Rage)
+    ///  </code>
+    /// </summary>
+    public static string ToDetailText(RollResult result)
+    {
+        return string.Join(Environment.NewLine, result.Details.Select(DescribeDetail));
+    }
+
+    private static string DescribeDetail(RollDetail detail)
+    {
+        var text = new System.Text.StringBuilder($"{detail.Label} {detail.Total} =");
+        for (int i = 0; i < detail.Terms.Count; i++)
+        {
+            RollTerm term = detail.Terms[i];
+            // Typographic minus: easier to see than "-" in a small tooltip.
+            string sign = term.Sign < 0 ? "−" : "+";
+            text.Append(i == 0 ? (term.Sign < 0 ? " −" : " ") : $" {sign} ");
+            // The first term of an attack roll is its d20, written "d20" as in the result line.
+            text.Append(DescribeTerm(term, attackDie: i == 0 && detail.Label == "Attack"));
+        }
+
+        if (detail.Terms.Count == 0)
+        {
+            text.Append(" 0");
+        }
+        if (detail.Label == "Attack" && detail.Terms.FirstOrDefault() is { Sides: 20, Values: [int die] })
+        {
+            text.Append(die switch
+            {
+                20 => " (natural 20: critical hit)",
+                1 => " (natural 1)",
+                _ => "",
+            });
+        }
+        if (detail.RaisedToZero)
+        {
+            text.Append(" (below 0: counts as 0)");
+        }
+        return text.ToString();
+    }
+
+    /// <summary>E.g. "3d6 [4, 2, 5]", "1d8 [6] ×2 (critical)", "d20 [15, 8 discarded]", "1d4 [3] (Bless)", "7".</summary>
+    private static string DescribeTerm(RollTerm term, bool attackDie)
+    {
+        string source = term.Source is null ? "" : $" ({term.Source})";
+        if (!term.IsDice)
+        {
+            return $"{term.Values.Sum()}{source}";
+        }
+
+        string count = attackDie ? "" : term.Values.Count.ToString();
+        IEnumerable<string> values = term.Values.Select(v => v.ToString())
+            .Concat(term.Discarded.Select(v => $"{v} discarded"));
+        string factor = term.Factor switch
+        {
+            1 => "",
+            _ when term.Critical && term.Factor > 2 => $" ×{term.Factor} (critical, x2)",
+            _ when term.Critical => $" ×{term.Factor} (critical)",
+            _ => $" ×{term.Factor}",
+        };
+        return $"{count}d{term.Sides} [{string.Join(", ", values)}]{factor}{source}";
+    }
+
+    /// <summary>
     ///  E.g. "Attack 23 (d20 16 + 7)", "Attack 27 (d20 20 + 7) CRITICAL!"
     ///  or "Attack 23 (d20 16 + 7, advantage: 16 / 4)".
     /// </summary>

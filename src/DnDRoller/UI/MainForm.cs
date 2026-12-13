@@ -78,7 +78,10 @@ public partial class MainForm : Form
         }
 
         // Read the options now: the boxes may change while the dice roll.
-        string formula = FormulaRoller.Combine(rtbFormula.Text, character.Bonuses.Where(b => b.Active).Select(b => b.Formula));
+        // The sources name the bonus each die comes from, in the detail of the result.
+        List<FormulaSource> sources = [];
+        string formula = FormulaRoller.Combine(rtbFormula.Text,
+            character.Bonuses.Where(b => b.Active).Select(b => (b.Name, b.Formula)), sources);
         bool critical = cbCrit.Checked;
         int multiplier = cbx2.Checked ? 2 : 1;
         RollMode mode = cbAdvantage.Checked ? RollMode.Advantage
@@ -93,7 +96,7 @@ public partial class MainForm : Form
             btnRoll.Enabled = false;
             try
             {
-                result = await RollWith3DDiceAsync(formula, critical, multiplier, mode);
+                result = await RollWith3DDiceAsync(formula, critical, multiplier, mode, sources);
             }
             finally
             {
@@ -108,12 +111,12 @@ public partial class MainForm : Form
         }
         else
         {
-            result = FormulaRoller.Default.TryRoll(formula, critical, multiplier, mode);
+            result = FormulaRoller.Default.TryRoll(formula, critical, multiplier, mode, sources);
         }
 
         if (result != null)
         {
-            PrependResult(ResultFormatter.ToSegments(result));
+            PrependResult(ResultFormatter.ToSegments(result), ResultFormatter.ToDetailText(result));
             if (IsWebcamMode)
             {
                 // Same moment as the results box: the text appears when the dice stop.
@@ -126,9 +129,10 @@ public partial class MainForm : Form
     ///  Throws the formula's dice in the 3D area and computes the result with the visible values.
     ///  Dice the area cannot show (d3, beyond <see cref="DiceTray.MaxAnimatedDice"/>…) stay random.
     /// </summary>
-    private async Task<RollResult?> RollWith3DDiceAsync(string formula, bool critical, int multiplier, RollMode mode)
+    private async Task<RollResult?> RollWith3DDiceAsync(string formula, bool critical, int multiplier, RollMode mode,
+        IReadOnlyList<FormulaSource> sources)
     {
-        RollResult? RollWith(FormulaRoller roller) => roller.TryRoll(formula, critical, multiplier, mode);
+        RollResult? RollWith(FormulaRoller roller) => roller.TryRoll(formula, critical, multiplier, mode, sources);
 
         if (FormulaRoller.PlanDice(formula, mode) is not { } plan)
         {
@@ -472,10 +476,20 @@ public partial class MainForm : Form
     private Font? boldFont;
 
     /// <summary>
+    ///  Lines of <c>rtbResult</c>, top to bottom: number of characters (with the "\n") and detail shown in a tooltip
+    ///  (<see cref="ResultFormatter.ToDetailText"/>). <c>rtbResult</c> is read-only, so the text only changes here.
+    /// </summary>
+    private readonly List<(int Length, string Detail)> resultLines = [];
+
+    /// <summary>Line of <see cref="resultLines"/> whose tooltip is shown, -1 for none.</summary>
+    private int hoveredResultLine = -1;
+
+    /// <summary>
     ///  Inserts the result at the top of <c>rtbResult</c> without touching the formatting of older results.
     ///  Reassigning <c>Text</c> would erase all colors.
     /// </summary>
-    private void PrependResult(List<ResultSegment> segments)
+    /// <param name="detail">Tooltip of the line: how each value was reached.</param>
+    private void PrependResult(List<ResultSegment> segments, string detail)
     {
         boldFont ??= new Font(rtbResult.Font, FontStyle.Bold);
 
@@ -494,6 +508,8 @@ public partial class MainForm : Form
             InsertText(segment.Text, segment.Color, segment.Bold);
         }
         InsertText("\n", DamageColors.Default, false);
+        resultLines.Insert(0, (position, detail));
+        HideResultDetail();
 
         rtbResult.Select(0, 0);
         rtbResult.ScrollToCaret();
@@ -502,6 +518,65 @@ public partial class MainForm : Form
     private void BtnClear_Click(object sender, EventArgs e)
     {
         rtbResult.Clear();
+        resultLines.Clear();
+        HideResultDetail();
+    }
+
+    /// <summary>Shows the detail of the result under the mouse, older lines included.</summary>
+    private void RtbResult_MouseMove(object? sender, MouseEventArgs e)
+    {
+        int line = ResultLineAt(e.Location);
+        if (line == hoveredResultLine)
+        {
+            return;
+        }
+
+        HideResultDetail();
+        if (line >= 0 && resultLines[line].Detail.Length > 0)
+        {
+            hoveredResultLine = line;
+            // Below the mouse pointer, so it does not hide the line.
+            resultToolTip.Show(resultLines[line].Detail, rtbResult, e.X, e.Y + Cursor.Size.Height * 3 / 4);
+        }
+    }
+
+    private void RtbResult_MouseLeave(object? sender, EventArgs e)
+    {
+        HideResultDetail();
+    }
+
+    private void HideResultDetail()
+    {
+        hoveredResultLine = -1;
+        resultToolTip.Hide(rtbResult);
+    }
+
+    /// <summary>Index in <see cref="resultLines"/> of the result at this point of <c>rtbResult</c>, -1 if none.</summary>
+    private int ResultLineAt(Point point)
+    {
+        if (rtbResult.TextLength == 0)
+        {
+            return -1;
+        }
+
+        // Below the last line, the nearest character is returned: check that the point is on its line.
+        int index = rtbResult.GetCharIndexFromPosition(point);
+        Point position = rtbResult.GetPositionFromCharIndex(index);
+        if (point.Y < position.Y || point.Y >= position.Y + rtbResult.Font.Height + 2)
+        {
+            return -1;
+        }
+
+        int start = 0;
+        for (int i = 0; i < resultLines.Count; i++)
+        {
+            start += resultLines[i].Length;
+            if (index < start)
+            {
+                return i;
+            }
+        }
+        return -1;
     }
 
     #endregion

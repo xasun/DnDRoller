@@ -6,6 +6,8 @@
     <UseWindowsForms>true</UseWindowsForms>
     <RootNamespace>DnDRoller</RootNamespace>
     <ApplicationIcon>Resources\DnDRoller.ico</ApplicationIcon>
+    <!-- Shown in the .exe properties; same number as the GitHub release (tag v2.0). -->
+    <Version>2.0.0</Version>
   </PropertyGroup>
 
   <ItemGroup>

@@ -1,0 +1,57 @@
+{
+  "Name": "Bob",
+  "Class": "Fighter",
+  "Level": 3,
+  "Attacks": [
+    {
+      "Name": "Longsword",
+      "Formula": "5 Attack + 1d8 + 3 Slashing",
+      "Notes": "One-handed"
+    },
+    {
+      "Name": "Longsword (two hands)",
+      "Formula": "5 Attack + 1d10 + 3 Slashing",
+      "Notes": "Versatile"
+    },
+    {
+      "Name": "Handaxe (thrown)",
+      "Formula": "5 Attack + 1d6 + 3 Slashing",
+      "Notes": "Range 20/60"
+    },
+    {
+      "Name": "Light Crossbow",
+      "Formula": "3 Attack + 1d8 + 1 Piercing",
+      "Notes": "Range 80/320"
+    },
+    {
+      "Name": "Second Wind",
+      "Formula": "1d10 + 3 Healing",
+      "Notes": "Bonus action, 1/short rest"
+    },
+    {
+      "Name": "Initiative",
+      "Formula": "1d20 + 1"
+    },
+    {
+      "Name": "Athletics",
+      "Formula": "1d20 + 5"
+    }
+  ],
+  "Bonuses": [
+    {
+      "Name": "Dueling",
+      "Formula": "2 Slashing",
+      "Notes": "One-handed weapon only"
+    },
+    {
+      "Name": "Superiority Die",
+      "Formula": "1d8 Slashing",
+      "Notes": "Maneuver, 4/short rest"
+    },
+    {
+      "Name": "Bless",
+      "Formula": "1d4 Attack",
+      "Notes": "From the cleric"
+    }
+  ]
+}

@@ -73,7 +73,9 @@ public static class ResultFormatter
     public static List<ResultSegment> ToLines(RollResult result)
     {
         Color neutral = DamageColors.Default;
-        List<ResultSegment> lines = [.. result.Attacks.Select(a => new ResultSegment(DescribeAttack(a, result.CheckName), neutral))];
+        // Only the total of an attack roll or a check, e.g. "Arcana 13": the d20 and the bonus are in the app.
+        List<ResultSegment> lines = [.. result.Attacks.Select(a =>
+            new ResultSegment(DescribeAttack(a, result.CheckName, withDie: false), neutral))];
         // "Untyped" is not written over the webcam: the amount alone is shown (in its gray).
         lines.AddRange(result.Damage.Select(d => new ResultSegment(
             d.Key == "Untyped" ? $"{d.Value}" : $"{d.Value} {d.Key}", DamageColors.For(d.Key))));
@@ -159,10 +161,11 @@ public static class ResultFormatter
 
     /// <summary>
     ///  E.g. "Attack 23 (d20 16 + 7)", "Attack 27 (d20 20 + 7) CRITICAL!"
-    ///  or "Attack 23 (d20 16 + 7, advantage: 16 / 4)".
+    ///  or "Attack 23 (d20 16 + 7, advantage: 16 / 4)"; without <paramref name="withDie"/>: "Attack 23",
+    ///  "Attack 27 CRITICAL!".
     /// </summary>
     /// <param name="checkName">Shown instead of "Check" for a check (see <see cref="RollResult.CheckName"/>).</param>
-    private static string DescribeAttack(AttackRoll roll, string? checkName)
+    private static string DescribeAttack(AttackRoll roll, string? checkName, bool withDie = true)
     {
         string bonus = roll.Bonus switch
         {
@@ -183,6 +186,7 @@ public static class ResultFormatter
                 : $", disadvantage: {roll.Die} / {other}"
             : "";
         string label = roll.IsCheck ? checkName ?? "Check" : "Attack";
-        return $"{label} {roll.Total} (d20 {roll.Die}{bonus}{mode}){note}";
+        string die = withDie ? $" (d20 {roll.Die}{bonus}{mode})" : "";
+        return $"{label} {roll.Total}{die}{note}";
     }
 }

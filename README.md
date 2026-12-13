@@ -86,7 +86,7 @@ With **3D dice** checked, clicking **Roll** throws the dice of the formula in th
 The list next to **3D dice** chooses the background: **Green tray**, or a webcam (one entry per camera found). With a webcam:
 
 - The dice roll over the camera image, with their shadows, as if they were on the filmed table.
-- When the dice stop, the result is written over the image at the same time as in the results box: one line per damage type in its color, the total in bold, and **CRITICAL HIT !** at the bottom on a critical hit.
+- When the dice stop, the result is written over the image at the same time as in the results box: attack rolls and checks with their total only (`Arcana 13`, the d20 and the bonus stay in the results box), one line per damage type in its color, the total in bold, and **CRITICAL HIT !** at the bottom on a critical hit.
 - The dice disappear 1.5 seconds after stopping; the text stays until the next roll, or until **Clear webcam text**.
 - A small box in the top-left corner shows the character's hit points and Armor Class, e.g. `HP 24 / 31 (+5) · AC 18` (the temporary hit points in parentheses). It updates right away and stays between rolls; **Clear webcam text** does not remove it. **View > Show HP and AC on webcam** shows or hides it (remembered between sessions).
 - **View > Webcam options…** (menu at the top) opens a small window to tilt the virtual camera (0 to 45°) and change its height (smaller or bigger dice) until the dice seem to lie on the table. It stays open while you roll.

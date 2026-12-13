@@ -2,6 +2,47 @@
   "Name": "Alder",
   "Class": "Warlock",
   "Level": 22,
+  "MaxHp": 288,
+  "CurrentHp": 288,
+  "ArmorClass": 24,
+  "Abilities": {
+    "Strength": 16,
+    "Dexterity": 26,
+    "Constitution": 19,
+    "Intelligence": 19,
+    "Wisdom": 21,
+    "Charisma": 35
+  },
+  "SaveProficiencies": {
+    "Constitution": "Proficient",
+    "Wisdom": "Proficient",
+    "Charisma": "Proficient"
+  },
+  "SkillProficiencies": {
+    "Acrobatics": "Proficient",
+    "Arcana": "Proficient",
+    "Athletics": "Proficient",
+    "Investigation": "Proficient",
+    "Perception": "Proficient",
+    "Performance": "Proficient"
+  },
+  "Resources": [
+    {
+      "Name": "Luck",
+      "Current": 7,
+      "Max": 7
+    },
+    {
+      "Name": "Spell Slot",
+      "Current": 5,
+      "Max": 5
+    },
+    {
+      "Name": "Fey Step",
+      "Current": 7,
+      "Max": 7
+    }
+  ],
   "Attacks": [
     {
       "Name": "Rapier of Luck",
@@ -11,14 +52,6 @@
       "Name": "Eldritch Blast",
       "Formula": "22 attack + (1d10 +24) Force",
       "Notes": "Cantrip"
-    },
-    {
-      "Name": "Pourcentage",
-      "Formula": "1d100"
-    },
-    {
-      "Name": "1d20 + 8 Initiative",
-      "Formula": "1d100"
     }
   ],
   "Bonuses": [

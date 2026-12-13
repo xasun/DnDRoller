@@ -22,6 +22,21 @@ public class AppSettings
     /// <summary>Webcam view: height of the virtual camera in percent (100 = normal; higher = smaller dice).</summary>
     public int WebcamHeight { get; set; } = 100;
 
+    /// <summary>View > Show HP and AC on webcam: box with the character's hit points and Armor Class over the webcam image.</summary>
+    public bool ShowStatsOnWebcam { get; set; } = true;
+
+    /// <summary>View > Abilities: ability scores and proficiency bonus shown.</summary>
+    public bool ShowAbilities { get; set; } = true;
+
+    /// <summary>View > Saving throws shown.</summary>
+    public bool ShowSaves { get; set; } = true;
+
+    /// <summary>View > Skills shown.</summary>
+    public bool ShowSkills { get; set; } = true;
+
+    /// <summary>View > Resources shown.</summary>
+    public bool ShowResources { get; set; } = true;
+
     private static readonly JsonSerializerOptions writeOptions = new() { WriteIndented = true };
 
     private static string Folder =>

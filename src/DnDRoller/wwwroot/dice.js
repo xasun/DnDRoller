@@ -5,6 +5,7 @@
 //                    { type: "view", tilt, height }        webcam view: tilt in degrees, height in percent
 //                    { type: "result", lines: [{ text, color, bold }], critical }   text over the webcam image
 //                    { type: "clearResult" }
+//                    { type: "stats", hp, hpTotal, ac, animate } hit points and AC boxes over the webcam image (null hides one)
 // Messages to C#:    { type: "ready" }                     page loaded
 //                    { type: "rolled", id, values: [...] } values read on the dice, same order as the request
 //                    { type: "settled", id }               end of the animation
@@ -737,6 +738,7 @@ function applyBackground() {
   if (!view.webcam) {
     showResult(null);
   }
+  updateStats();
   layout();
 }
 
@@ -839,6 +841,56 @@ function showResult(result) {
   overlay.hidden = false;
 }
 
+// ---------------------------------------------------------------- Hit points and AC over the webcam
+
+const hpBox = document.getElementById('hp');
+const hpText = document.getElementById('hp-text');
+const acBox = document.getElementById('ac');
+let stats = { hp: null, ac: null };
+let hpTotal = null;
+
+/**
+ * Boxes in the bottom corners, "HP 24 / 31 (+5)" on the left and "AC 18" on the right:
+ * they stay between rolls, not removed by clearResult.
+ * With animate, a change of hpTotal (current + temporary hit points) shows as damage or healing.
+ */
+function setStats({ hp, hpTotal: total, ac, animate }) {
+  stats = { hp: hp || null, ac: ac || null };
+  const delta = stats.hp && hpTotal !== null && total !== null ? total - hpTotal : 0;
+  hpTotal = stats.hp ? total : null;
+  updateStats();
+  if (animate && delta !== 0 && !hpBox.hidden) {
+    animateHp(delta);
+  }
+}
+
+function updateStats() {
+  hpText.textContent = stats.hp ?? '';
+  hpBox.hidden = !stats.hp || !view.webcam;
+  acBox.textContent = stats.ac ?? '';
+  acBox.hidden = !stats.ac || !view.webcam;
+}
+
+function animateHp(delta) {
+  const kind = delta < 0 ? 'damage' : 'heal';
+  hpBox.classList.remove('damage', 'heal');
+  void hpBox.offsetWidth; // Restarts the animation if the same kind follows quickly.
+  hpBox.classList.add(kind);
+
+  hpBox.querySelectorAll('.hp-delta').forEach(old => old.remove());
+  const label = document.createElement('div');
+  label.className = `hp-delta ${kind}`;
+  label.textContent = delta < 0 ? `${delta}` : `+${delta}`;
+  label.addEventListener('animationend', () => label.remove());
+  hpBox.append(label);
+}
+
+hpBox.addEventListener('animationend', e => {
+  if (e.target === hpBox && e.animationName.startsWith('hp-flash')) {
+    hpBox.classList.remove('damage', 'heal');
+  }
+});
+
 // ---------------------------------------------------------------- Start
 
 const handlers = {
@@ -847,6 +899,7 @@ const handlers = {
   view: setView,
   result: showResult,
   clearResult: () => showResult(null),
+  stats: setStats,
 };
 
 webview?.addEventListener('message', async e => {

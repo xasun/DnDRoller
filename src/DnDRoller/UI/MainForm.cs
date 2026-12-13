@@ -81,6 +81,9 @@ public partial class MainForm : Form
         string formula = FormulaRoller.Combine(rtbFormula.Text, character.Bonuses.Where(b => b.Active).Select(b => b.Formula));
         bool critical = cbCrit.Checked;
         int multiplier = cbx2.Checked ? 2 : 1;
+        RollMode mode = cbAdvantage.Checked ? RollMode.Advantage
+            : cbDisadvantage.Checked ? RollMode.Disadvantage
+            : RollMode.Normal;
         cbCrit.Checked = false;
 
         RollResult? result;
@@ -90,7 +93,7 @@ public partial class MainForm : Form
             btnRoll.Enabled = false;
             try
             {
-                result = await RollWith3DDiceAsync(formula, critical, multiplier);
+                result = await RollWith3DDiceAsync(formula, critical, multiplier, mode);
             }
             finally
             {
@@ -105,7 +108,7 @@ public partial class MainForm : Form
         }
         else
         {
-            result = FormulaRoller.Default.TryRoll(formula, critical, multiplier);
+            result = FormulaRoller.Default.TryRoll(formula, critical, multiplier, mode);
         }
 
         if (result != null)
@@ -123,11 +126,11 @@ public partial class MainForm : Form
     ///  Throws the formula's dice in the 3D area and computes the result with the visible values.
     ///  Dice the area cannot show (d3, beyond <see cref="DiceTray.MaxAnimatedDice"/>…) stay random.
     /// </summary>
-    private async Task<RollResult?> RollWith3DDiceAsync(string formula, bool critical, int multiplier)
+    private async Task<RollResult?> RollWith3DDiceAsync(string formula, bool critical, int multiplier, RollMode mode)
     {
-        RollResult? RollWith(FormulaRoller roller) => roller.TryRoll(formula, critical, multiplier);
+        RollResult? RollWith(FormulaRoller roller) => roller.TryRoll(formula, critical, multiplier, mode);
 
-        if (FormulaRoller.PlanDice(formula) is not { } plan)
+        if (FormulaRoller.PlanDice(formula, mode) is not { } plan)
         {
             return RollWith(FormulaRoller.Default);
         }
@@ -162,6 +165,23 @@ public partial class MainForm : Form
             Disable3DDice();
         }
         return RollWith(FormulaRoller.Default);
+    }
+
+    /// <summary>Advantage and disadvantage cannot both be checked: checking one unchecks the other.</summary>
+    private void CbAdvantage_CheckedChanged(object? sender, EventArgs e)
+    {
+        if (cbAdvantage.Checked)
+        {
+            cbDisadvantage.Checked = false;
+        }
+    }
+
+    private void CbDisadvantage_CheckedChanged(object? sender, EventArgs e)
+    {
+        if (cbDisadvantage.Checked)
+        {
+            cbAdvantage.Checked = false;
+        }
     }
 
     private async void CbDice3D_CheckedChanged(object? sender, EventArgs e)
@@ -1036,6 +1056,39 @@ public partial class MainForm : Form
         RefreshBonuses(next);
     }
 
+    private void BtnMoveBonusUp_Click(object? sender, EventArgs e)
+    {
+        MoveSelectedBonusBy(-1);
+    }
+
+    private void BtnMoveBonusDown_Click(object? sender, EventArgs e)
+    {
+        MoveSelectedBonusBy(+1);
+    }
+
+    /// <summary>
+    ///  Moves the selected bonus by the given offset (clamped to the list) and keeps it selected.
+    /// </summary>
+    private void MoveSelectedBonusBy(int offset)
+    {
+        if (clbBonuses.SelectedItem is not Bonus bonus)
+        {
+            return;
+        }
+
+        int oldIndex = character.Bonuses.IndexOf(bonus);
+        int newIndex = Math.Clamp(oldIndex + offset, 0, character.Bonuses.Count - 1);
+        if (oldIndex < 0 || newIndex == oldIndex)
+        {
+            return;
+        }
+
+        character.Bonuses.RemoveAt(oldIndex);
+        character.Bonuses.Insert(newIndex, bonus);
+        MarkDirty();
+        RefreshBonuses(bonus);
+    }
+
     private void RefreshBonuses(Bonus? toSelect = null)
     {
         isPopulating = true;
@@ -1064,8 +1117,11 @@ public partial class MainForm : Form
     private void UpdateBonusButtons()
     {
         bool hasSelection = clbBonuses.SelectedItem is Bonus;
+        int index = clbBonuses.SelectedIndex;
         btnEditBonus.Enabled = hasSelection;
         btnDeleteBonus.Enabled = hasSelection;
+        btnMoveBonusUp.Enabled = hasSelection && index > 0;
+        btnMoveBonusDown.Enabled = hasSelection && index < clbBonuses.Items.Count - 1;
     }
 
     private void ClbBonuses_Format(object? sender, ListControlConvertEventArgs e)
@@ -1097,7 +1153,14 @@ public partial class MainForm : Form
 
     private void ClbBonuses_KeyDown(object? sender, KeyEventArgs e)
     {
-        if (e.KeyCode == Keys.Delete)
+        // Alt+Up / Alt+Down: move the selected bonus.
+        if (e.Alt && e.KeyCode is Keys.Up or Keys.Down)
+        {
+            MoveSelectedBonusBy(e.KeyCode == Keys.Up ? -1 : +1);
+            e.Handled = true;
+            e.SuppressKeyPress = true;
+        }
+        else if (e.KeyCode == Keys.Delete)
         {
             DeleteSelectedBonus();
             e.Handled = true;

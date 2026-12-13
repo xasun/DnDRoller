@@ -40,6 +40,7 @@ Creates `publish/DnDRoller.exe` (about 55 MB): one file to copy, nothing to inst
 2. Check if needed:
    - **Critical hit**: doubles the rolled dice (not the fixed bonuses). Unchecks itself after the roll.
    - **x2**: doubles the dice again (×4 combined with *Critical hit*). Stays checked.
+   - **Advantage** / **Disadvantage**: each attack d20 is rolled twice, keeping the highest (advantage) or the lowest (disadvantage). Checking one unchecks the other. A natural 20 on the die kept makes the hit critical. Stays checked.
    - **3D dice**: the dice fall and roll in the tray on the right of the results (see [3D dice](#3d-dice)). Unchecked, the roll is instant. Remembered between sessions.
 3. Click **Roll**. The result is added at the top of the results box:
 
@@ -91,7 +92,7 @@ Leave the webcam window open: it can be behind other windows, but not minimized 
 - Type the character's name, class and level at the top of the window (level 0 = no level).
 - **Add bookmark** saves the current formula under a name ("Longsword"…). **Edit** (name, formula and notes in a dialog) and **Delete** act on the selected bookmark. Notes are shown in gray, right-aligned in the list.
 - In the bookmark list: a click puts the formula in the input box; a double-click or **Enter** rolls it directly; **Delete** removes the bookmark; **Alt+Up** / **Alt+Down**, the ▲ ▼ buttons or drag and drop reorder it.
-- **Bonuses** (right of the bookmarks): formulas added to every roll while their box is checked, e.g. *Bless* `1d4 Attack`, *Hex* `1d6 Necrotic`, *Rage* `2 Slashing`. **Add bonus** asks for a name, a formula and notes; **Edit** and **Delete** (or the **Delete** key) act on the selected bonus. The input box is not changed: the bonuses are added when rolling.
+- **Bonuses** (right of the bookmarks): formulas added to every roll while their box is checked, e.g. *Bless* `1d4 Attack`, *Hex* `1d6 Necrotic`, *Rage* `2 Slashing`. **Add bonus** asks for a name, a formula and notes; **Edit** and **Delete** (or the **Delete** key) act on the selected bonus; **Alt+Up** / **Alt+Down** or the ▲ ▼ buttons reorder it. The input box is not changed: the bonuses are added when rolling.
   - Amounts before `Attack` go into the attack roll, and into every attack roll if the formula has several: `19 Attack + 1d8 Slashing` with *Bless* rolls `19 + 1d4 Attack + 1d8 Slashing`. Without an attack in the formula, the bonus brings its own attack roll.
   - Damage is added after the formula's damage, but before an amount left without a type at its end (`2d6 + 3` with *Hex* stays `Untyped` + `Necrotic`).
   - The checked boxes are saved with the character.
@@ -126,6 +127,7 @@ The formula is read from left to right:
 | Element | Example | Effect |
 |---|---|---|
 | Dice `NdM` | `3d6` | Rolls N dice with M sides and adds the result to the running amount |
+| Negative dice `-NdM` | `-1d6`, `- 1d4` | Rolls the dice and subtracts the result from the running amount |
 | Fixed number | `12`, `-2` | Adds the number to the running amount |
 | Word | `Radiant` | Assigns the running amount to this damage type, then restarts from 0 |
 | Word `Attack` | `7 Attack` | Rolls 1d20 to hit, plus the running amount as a bonus. Not counted in the damage |
@@ -134,7 +136,9 @@ The formula is read from left to right:
 - Example: `7 Attack + 1d8 + 4 Slashing` gives `Attack 22 (d20 15 + 7) — 9 Slashing (Total: 9)`.
 - On a **natural 20**, the attack is a critical hit: damage dice are doubled even if *Critical hit* is not checked (without doubling twice if it is). A natural 1 is flagged.
 - The attack roll is made before the damage, wherever the word is in the formula.
-- `+`, spaces and parentheses are ignored: they only help readability.
+- `+`, spaces and parentheses are ignored: they only help readability. A `-` makes the dice or number after it negative, with or without a space: `1d8 - 1d6 Fire`, `1d8 - 2 Fire`.
+- A damage type (or healing) never goes below 0. Negative damage dice are doubled by a critical hit, like the others.
+- Negative dice also work before `Attack`, e.g. a *Bane* bonus: `-1d4 Attack`.
 - The same type used several times is added up (`Radiant` above).
 - A positive amount left without a type at the end is shown as `Untyped`. Over the webcam, only the amount is written, without the word `Untyped`.
 - French words are also accepted: `Attaque` for `Attack`, `Soin` for healing, and French damage type names (`Feu`, `Tranchant`…) get the same colors.
@@ -162,7 +166,6 @@ gives `7 Healing`.
 
 ## Known limitations
 
-- Negative dice (`-1d4`) subtract nothing: they count as 0.
 - An invalid formula shows no result and no error message.
 - Results are not saved on close (only the character, its bookmarks and its bonuses are).
 

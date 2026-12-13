@@ -40,7 +40,8 @@ public sealed partial class FormulaRoller
     ///  without rolling anything. Returns null if the formula is invalid.
     ///  Used to throw the dice in 3D first, then compute the result with <see cref="WithPresetDice"/>.
     /// </summary>
-    public static List<PlannedDie>? PlanDice(string input)
+    /// <param name="mode">With advantage or disadvantage, each attack roll plans two d20.</param>
+    public static List<PlannedDie>? PlanDice(string input, RollMode mode = RollMode.Normal)
     {
         List<PlannedDie> dice = [];
         var recorder = new FormulaRoller((sides, damageType) =>
@@ -48,7 +49,7 @@ public sealed partial class FormulaRoller
             dice.Add(new PlannedDie(sides, damageType));
             return 1;
         });
-        return recorder.TryRoll(input, false, 1) is null ? null : dice;
+        return recorder.TryRoll(input, false, 1, mode) is null ? null : dice;
     }
 
     /// <summary>
@@ -66,11 +67,18 @@ public sealed partial class FormulaRoller
         });
     }
 
-    [GeneratedRegex(@"^\d+d\d+$")]
+    [GeneratedRegex(@"^-?\d+d\d+$")]
     private static partial Regex DiceFormat();
 
-    [GeneratedRegex(@"(-?\d+d\d+|-?\d+|\w+)")]
+    /// <summary>
+    ///  Dice, numbers and words. A minus sign before dice or a number makes it negative,
+    ///  even with spaces in between ("1d8 - 1d6", "1d8 -2"); use <see cref="PartText"/> to read a match.
+    /// </summary>
+    [GeneratedRegex(@"((?:-\s*)?\d+d\d+|(?:-\s*)?\d+|\w+)")]
     private static partial Regex FormulaParts();
+
+    /// <summary>Text of a formula part without the spaces after a minus sign ("- 1d6" → "-1d6").</summary>
+    private static string PartText(Match match) => string.Concat(match.Groups[1].Value.Where(c => !char.IsWhiteSpace(c)));
 
     /// <summary>
     ///  Words that roll a d20 to hit instead of naming a damage type.
@@ -103,7 +111,7 @@ public sealed partial class FormulaRoller
         List<string> current = [];
         foreach (Match match in FormulaParts().Matches(bonus).Cast<Match>())
         {
-            string part = match.Groups[1].Value;
+            string part = PartText(match);
             if (IsInDiceFormat(part) || int.TryParse(part, out _))
             {
                 current.Add(part);
@@ -143,7 +151,7 @@ public sealed partial class FormulaRoller
         if (damage.Count > 0)
         {
             string damageText = string.Join(" + ", damage);
-            int lastWord = formulaParts.FindLastIndex(m => !IsInDiceFormat(m.Value) && !int.TryParse(m.Value, out _));
+            int lastWord = formulaParts.FindLastIndex(m => !IsInDiceFormat(PartText(m)) && !int.TryParse(PartText(m), out _));
             if (formula.Trim().Length == 0)
             {
                 return damageText;
@@ -170,11 +178,11 @@ public sealed partial class FormulaRoller
     /// <summary>
     ///  Like <see cref="ParseAndRoll"/>, but returns null instead of throwing when the formula is invalid.
     /// </summary>
-    public RollResult? TryRoll(string input, bool critical, int multiplier)
+    public RollResult? TryRoll(string input, bool critical, int multiplier, RollMode mode = RollMode.Normal)
     {
         try
         {
-            return ParseAndRoll(input, critical, multiplier);
+            return ParseAndRoll(input, critical, multiplier, mode);
         }
         catch (Exception)
         {
@@ -184,14 +192,15 @@ public sealed partial class FormulaRoller
 
     /// <param name="critical">"Critical hit" box checked. A natural 20 on an attack roll also turns it on.</param>
     /// <param name="multiplier">Additional multiplier for damage dice ("x2" box).</param>
-    public RollResult ParseAndRoll(string input, bool critical, int multiplier)
+    /// <param name="mode">Advantage / disadvantage: each attack roll rolls two d20 and keeps the highest / lowest.</param>
+    public RollResult ParseAndRoll(string input, bool critical, int multiplier, RollMode mode = RollMode.Normal)
     {
         // Split the formula into segments: amounts followed (or not, for the last one) by a word.
         List<(List<string> Parts, string? Word)> segments = [];
         List<string> current = [];
         foreach (Match match in FormulaParts().Matches(input).Cast<Match>())
         {
-            string part = match.Groups[1].Value.Trim();
+            string part = PartText(match);
             if (IsInDiceFormat(part) || int.TryParse(part, out _))
             {
                 current.Add(part);
@@ -211,7 +220,7 @@ public sealed partial class FormulaRoller
         {
             if (word != null && AttackWords.Contains(word))
             {
-                var roll = new AttackRoll(rollDie(20, null), Sum(parts, 1, null));
+                var roll = RollAttack(mode, () => Sum(parts, 1, null));
                 result.Attacks.Add(roll);
                 critical |= roll.Die == 20;
             }
@@ -249,7 +258,33 @@ public sealed partial class FormulaRoller
             }
         }
 
+        // Negative dice or numbers can't bring a damage type (or healing) below 0.
+        foreach (string type in damage.Keys.ToList())
+        {
+            damage[type] = Math.Max(0, damage[type]);
+        }
+
         return result;
+    }
+
+    /// <summary>
+    ///  Rolls the d20 of an attack roll: one die, or two with advantage / disadvantage (highest / lowest kept).
+    ///  The d20 are rolled before the bonus dice (same order as <see cref="PlanDice"/>).
+    /// </summary>
+    private AttackRoll RollAttack(RollMode mode, Func<int> rollBonus)
+    {
+        int first = rollDie(20, null);
+        if (mode == RollMode.Normal)
+        {
+            return new AttackRoll(first, rollBonus());
+        }
+
+        int second = rollDie(20, null);
+        int bonus = rollBonus();
+        bool keepFirst = mode == RollMode.Advantage ? first >= second : first <= second;
+        return keepFirst
+            ? new AttackRoll(first, bonus, mode, second)
+            : new AttackRoll(second, bonus, mode, first);
     }
 
     /// <summary>
@@ -286,12 +321,13 @@ public sealed partial class FormulaRoller
 
     private int RollDice(int numDice, int numSides, int diceFactor, string? damageType)
     {
+        // Negative dice ("-1d6") are rolled like the others and subtracted.
         int result = 0;
-        for (int i = 0; i < numDice; i++)
+        for (int i = 0; i < Math.Abs(numDice); i++)
         {
             result += rollDie(numSides, damageType);
         }
 
-        return result * diceFactor;
+        return Math.Sign(numDice) * result * diceFactor;
     }
 }

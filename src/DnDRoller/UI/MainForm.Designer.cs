@@ -49,6 +49,8 @@
             btnRoll = new Button();
             cbCrit = new CheckBox();
             cbx2 = new CheckBox();
+            cbAdvantage = new CheckBox();
+            cbDisadvantage = new CheckBox();
             cbDice3D = new CheckBox();
             cmbBackground = new ComboBox();
             btnClearOverlay = new Button();
@@ -65,6 +67,8 @@
             btnDeleteBookmark = new Button();
             lbBookmarks = new ListBox();
             lblBonuses = new Label();
+            btnMoveBonusUp = new Button();
+            btnMoveBonusDown = new Button();
             btnAddBonus = new Button();
             btnEditBonus = new Button();
             btnDeleteBonus = new Button();
@@ -246,10 +250,32 @@
             cbx2.Text = "x2";
             cbx2.UseVisualStyleBackColor = true;
             //
+            // cbAdvantage
+            //
+            cbAdvantage.AutoSize = true;
+            cbAdvantage.Location = new Point(162, 145);
+            cbAdvantage.Name = "cbAdvantage";
+            cbAdvantage.Size = new Size(80, 19);
+            cbAdvantage.TabIndex = 33;
+            cbAdvantage.Text = "Advantage";
+            cbAdvantage.UseVisualStyleBackColor = true;
+            cbAdvantage.CheckedChanged += CbAdvantage_CheckedChanged;
+            //
+            // cbDisadvantage
+            //
+            cbDisadvantage.AutoSize = true;
+            cbDisadvantage.Location = new Point(248, 145);
+            cbDisadvantage.Name = "cbDisadvantage";
+            cbDisadvantage.Size = new Size(96, 19);
+            cbDisadvantage.TabIndex = 34;
+            cbDisadvantage.Text = "Disadvantage";
+            cbDisadvantage.UseVisualStyleBackColor = true;
+            cbDisadvantage.CheckedChanged += CbDisadvantage_CheckedChanged;
+            //
             // cbDice3D
             //
             cbDice3D.AutoSize = true;
-            cbDice3D.Location = new Point(170, 145);
+            cbDice3D.Location = new Point(360, 145);
             cbDice3D.Name = "cbDice3D";
             cbDice3D.Size = new Size(66, 19);
             cbDice3D.TabIndex = 20;
@@ -261,7 +287,7 @@
             //
             cmbBackground.DropDownStyle = ComboBoxStyle.DropDownList;
             cmbBackground.FormattingEnabled = true;
-            cmbBackground.Location = new Point(250, 142);
+            cmbBackground.Location = new Point(440, 142);
             cmbBackground.Name = "cmbBackground";
             cmbBackground.Size = new Size(240, 23);
             cmbBackground.TabIndex = 22;
@@ -270,7 +296,7 @@
             //
             // btnClearOverlay
             //
-            btnClearOverlay.Location = new Point(496, 141);
+            btnClearOverlay.Location = new Point(686, 141);
             btnClearOverlay.Name = "btnClearOverlay";
             btnClearOverlay.Size = new Size(130, 25);
             btnClearOverlay.TabIndex = 24;
@@ -280,7 +306,7 @@
             //
             // btnWebcamMessage
             //
-            btnWebcamMessage.Location = new Point(632, 141);
+            btnWebcamMessage.Location = new Point(822, 141);
             btnWebcamMessage.Name = "btnWebcamMessage";
             btnWebcamMessage.Size = new Size(110, 25);
             btnWebcamMessage.TabIndex = 32;
@@ -427,6 +453,28 @@
             lblBonuses.TabIndex = 27;
             lblBonuses.Text = "Bonuses";
             //
+            // btnMoveBonusUp
+            //
+            btnMoveBonusUp.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
+            btnMoveBonusUp.Location = new Point(814, 420);
+            btnMoveBonusUp.Name = "btnMoveBonusUp";
+            btnMoveBonusUp.Size = new Size(35, 25);
+            btnMoveBonusUp.TabIndex = 35;
+            btnMoveBonusUp.Text = "▲";
+            btnMoveBonusUp.UseVisualStyleBackColor = true;
+            btnMoveBonusUp.Click += BtnMoveBonusUp_Click;
+            //
+            // btnMoveBonusDown
+            //
+            btnMoveBonusDown.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
+            btnMoveBonusDown.Location = new Point(855, 420);
+            btnMoveBonusDown.Name = "btnMoveBonusDown";
+            btnMoveBonusDown.Size = new Size(35, 25);
+            btnMoveBonusDown.TabIndex = 36;
+            btnMoveBonusDown.Text = "▼";
+            btnMoveBonusDown.UseVisualStyleBackColor = true;
+            btnMoveBonusDown.Click += BtnMoveBonusDown_Click;
+            //
             // btnAddBonus
             //
             btnAddBonus.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
@@ -484,6 +532,8 @@
             Controls.Add(btnDeleteBonus);
             Controls.Add(btnEditBonus);
             Controls.Add(btnAddBonus);
+            Controls.Add(btnMoveBonusDown);
+            Controls.Add(btnMoveBonusUp);
             Controls.Add(lblBonuses);
             Controls.Add(lbBookmarks);
             Controls.Add(btnDeleteBookmark);
@@ -500,6 +550,8 @@
             Controls.Add(btnClearOverlay);
             Controls.Add(cmbBackground);
             Controls.Add(cbDice3D);
+            Controls.Add(cbDisadvantage);
+            Controls.Add(cbAdvantage);
             Controls.Add(cbx2);
             Controls.Add(cbCrit);
             Controls.Add(btnRoll);
@@ -546,6 +598,8 @@
         private Button btnRoll;
         private CheckBox cbCrit;
         private CheckBox cbx2;
+        private CheckBox cbAdvantage;
+        private CheckBox cbDisadvantage;
         private CheckBox cbDice3D;
         private ComboBox cmbBackground;
         private Button btnClearOverlay;
@@ -562,6 +616,8 @@
         private Button btnDeleteBookmark;
         private ListBox lbBookmarks;
         private Label lblBonuses;
+        private Button btnMoveBonusUp;
+        private Button btnMoveBonusDown;
         private Button btnAddBonus;
         private Button btnEditBonus;
         private Button btnDeleteBonus;

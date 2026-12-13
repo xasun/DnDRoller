@@ -87,7 +87,8 @@ public static class ResultFormatter
     }
 
     /// <summary>
-    ///  E.g. "Attack 23 (d20 16 + 7)" or "Attack 27 (d20 20 + 7) CRITICAL!".
+    ///  E.g. "Attack 23 (d20 16 + 7)", "Attack 27 (d20 20 + 7) CRITICAL!"
+    ///  or "Attack 23 (d20 16 + 7, advantage: 16 / 4)".
     /// </summary>
     private static string DescribeAttack(AttackRoll roll)
     {
@@ -103,6 +104,11 @@ public static class ResultFormatter
             1 => " (natural 1)",
             _ => "",
         };
-        return $"Attack {roll.Total} (d20 {roll.Die}{bonus}){note}";
+        string mode = roll.OtherDie is int other
+            ? roll.Mode == RollMode.Advantage
+                ? $", advantage: {roll.Die} / {other}"
+                : $", disadvantage: {roll.Die} / {other}"
+            : "";
+        return $"Attack {roll.Total} (d20 {roll.Die}{bonus}{mode}){note}";
     }
 }

@@ -28,6 +28,7 @@
         /// </summary>
         private void InitializeComponent()
         {
+            components = new System.ComponentModel.Container();
             msMenu = new MenuStrip();
             mnuFile = new ToolStripMenuItem();
             mnuNew = new ToolStripMenuItem();
@@ -73,6 +74,7 @@
             btnEditBonus = new Button();
             btnDeleteBonus = new Button();
             clbBonuses = new NotesCheckedListBox();
+            resultToolTip = new ToolTip(components);
             msMenu.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)nudLevel).BeginInit();
             SuspendLayout();
@@ -331,10 +333,14 @@
             //
             rtbResult.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             rtbResult.Location = new Point(33, 181);
+            rtbResult.BackColor = SystemColors.Window;
             rtbResult.Name = "rtbResult";
+            rtbResult.ReadOnly = true;
             rtbResult.Size = new Size(1115, 230);
             rtbResult.TabIndex = 10;
             rtbResult.Text = "";
+            rtbResult.MouseLeave += RtbResult_MouseLeave;
+            rtbResult.MouseMove += RtbResult_MouseMove;
             //
             // diceTray
             //
@@ -523,6 +529,10 @@
             clbBonuses.SelectedIndexChanged += ClbBonuses_SelectedIndexChanged;
             clbBonuses.KeyDown += ClbBonuses_KeyDown;
             //
+            // resultToolTip
+            //
+            resultToolTip.ShowAlways = true;
+            //
             // MainForm
             //
             AutoScaleDimensions = new SizeF(7F, 15F);
@@ -622,5 +632,6 @@
         private Button btnEditBonus;
         private Button btnDeleteBonus;
         private NotesCheckedListBox clbBonuses;
+        private ToolTip resultToolTip;
     }
 }

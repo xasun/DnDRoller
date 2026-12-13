@@ -15,6 +15,12 @@ public sealed class RollResult
     /// <summary>Damage (and healing) by type, in the order they appear in the formula.</summary>
     public Dictionary<string, int> Damage { get; } = [];
 
+    /// <summary>
+    ///  How each line was reached, die by die: the attack rolls (same order as <see cref="Attacks"/>),
+    ///  then each damage type (same order as <see cref="Damage"/>).
+    /// </summary>
+    public List<RollDetail> Details { get; } = [];
+
     /// <summary>True if the damage dice were doubled (box checked or natural 20).</summary>
     public bool Critical { get; set; }
 

@@ -39,6 +39,9 @@ public sealed class DiceTray : UserControl
     private Action<int[]>? onRolled;
     private int rolledCount;
 
+    /// <summary>Last value of <see cref="ShowStats"/>, sent again once the page is loaded.</summary>
+    private WebcamStats? stats;
+
     /// <summary>The page found cameras (at start, and when one is plugged in or out). See <see cref="Cameras"/>.</summary>
     public event EventHandler? CamerasChanged;
 
@@ -124,7 +127,14 @@ public sealed class DiceTray : UserControl
             core.WebMessageReceived += Core_WebMessageReceived;
             core.Navigate($"{Origin}/dice.html");
 
-            return await CompletesWithinAsync(pageReady.Task, TimeSpan.FromSeconds(15)) && pageReady.Task.Result;
+            if (!await CompletesWithinAsync(pageReady.Task, TimeSpan.FromSeconds(15)) || !pageReady.Task.Result)
+            {
+                return false;
+            }
+
+            // Set before the page was loaded: Post ignored it.
+            core.PostWebMessageAsJson(JsonSerializer.Serialize(StatsMessage(stats, animate: false)));
+            return true;
         }
         catch (Exception ex) when (ex is WebView2RuntimeNotFoundException or COMException
             or InvalidOperationException or IOException or UnauthorizedAccessException)
@@ -273,6 +283,20 @@ public sealed class DiceTray : UserControl
 
     /// <summary>Removes the result written over the webcam image.</summary>
     public void ClearResult() => Post(new { type = "clearResult" });
+
+    /// <summary>
+    ///  Shows the hit points (top-left corner) and the Armor Class (bottom-left corner) over the webcam image,
+    ///  until changed; null hides them. Unlike the result, <see cref="ClearResult"/> does not remove them.
+    ///  With <paramref name="animate"/>, a change of the hit points flashes red (damage) or green (healing).
+    /// </summary>
+    public void ShowStats(WebcamStats? value, bool animate = false)
+    {
+        stats = value;
+        Post(StatsMessage(value, animate));
+    }
+
+    private static object StatsMessage(WebcamStats? value, bool animate) =>
+        new { type = "stats", hp = value?.Hp, hpTotal = value?.HpTotal, ac = value?.Ac, animate };
 
     /// <summary>
     ///  Sends a message once the page is loaded; ignored if 3D is unavailable, or never started

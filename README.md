@@ -88,6 +88,7 @@ The list next to **3D dice** chooses the background: **Green tray**, or a webcam
 - The dice roll over the camera image, with their shadows, as if they were on the filmed table.
 - When the dice stop, the result is written over the image at the same time as in the results box: one line per damage type in its color, the total in bold, and **CRITICAL HIT !** at the bottom on a critical hit.
 - The dice disappear 1.5 seconds after stopping; the text stays until the next roll, or until **Clear webcam text**.
+- Two small see-through boxes show the character's hit points in the top-left corner, e.g. `HP 24 / 31 (+5)` (the temporary hit points in parentheses), and the Armor Class in the bottom-left corner, e.g. `AC 18`. They update right away and stay between rolls; **Clear webcam text** does not remove them. When the hit points change, the box shakes and flashes red with the damage (`-7`), or swells and flashes green with the healing (`+5`); opening a file does not animate it. **View > Show HP and AC on webcam** shows or hides them (remembered between sessions).
 - **View > Webcam options…** (menu at the top) opens a small window to tilt the virtual camera (0 to 45°) and change its height (smaller or bigger dice) until the dice seem to lie on the table. It stays open while you roll.
 - If the camera is missing, blocked by Windows privacy settings, or used by another application, a message explains it and the dice go back to the green tray. The camera is turned off when you choose the green tray, uncheck **3D dice** or close DnDRoller.
 - DnDRoller always opens on the green tray: choose the webcam again in the list. The tilt and the height are remembered between sessions.
@@ -109,6 +110,11 @@ Leave the webcam window open: it can be behind other windows, but not minimized 
 ### Character, bookmarks and bonuses
 
 - Type the character's name, class and level at the top of the window (level 0 = no level).
+- **Hit points and Armor Class**, under the name:
+  - **HP** shows the current, maximum and temporary hit points; each can be typed. Entering the maximum for the first time also fills the current hit points.
+  - Type an amount, then click **Damage** or **Heal**. Damage removes the temporary hit points first, then the current ones, down to 0. Healing never goes above the maximum.
+  - **AC** is the Armor Class: change it for a shield, *Shield of Faith* and so on.
+  - 0 means "not entered" for the maximum, the temporary hit points and the AC. These values are saved with the character.
 - **Add bookmark** saves the current formula under a name ("Longsword"…). **Edit** (name, formula and notes in a dialog) and **Delete** act on the selected bookmark. Notes are shown in gray, right-aligned in the list.
 - In the bookmark list: a click puts the formula in the input box; a double-click or **Enter** rolls it directly; **Delete** removes the bookmark; **Alt+Up** / **Alt+Down**, the ▲ ▼ buttons or drag and drop reorder it.
 - **Bonuses** (right of the bookmarks): formulas added to every roll while their box is checked, e.g. *Bless* `1d4 Attack`, *Hex* `1d6 Necrotic`, *Rage* `2 Slashing`. **Add bonus** asks for a name, a formula and notes; **Edit** and **Delete** (or the **Delete** key) act on the selected bonus; **Alt+Up** / **Alt+Down** or the ▲ ▼ buttons reorder it. The input box is not changed: the bonuses are added when rolling.
@@ -125,6 +131,10 @@ The file is readable, hand-editable JSON:
   "Name": "Aelar",
   "Class": "Paladin",
   "Level": 5,
+  "MaxHp": 44,
+  "CurrentHp": 31,
+  "TempHp": 5,
+  "ArmorClass": 18,
   "Attacks": [
     { "Name": "Longsword", "Formula": "7 Attack + 1d8 + 4 Slashing" },
     { "Name": "Longsword + Smite", "Formula": "7 Attack + 1d8 + 4 Slashing + 2d8 Radiant", "Notes": "1 spell slot" }
@@ -136,7 +146,7 @@ The file is readable, hand-editable JSON:
 }
 ```
 
-`Class`, `Level`, `Notes`, `Bonuses` and `Active` are optional (`Active` is written only for checked bonuses).
+`Class`, `Level`, `MaxHp`, `CurrentHp` (full when missing), `TempHp`, `ArmorClass`, `Notes`, `Bonuses` and `Active` are optional (`Active` is written only for checked bonuses).
 Files from older versions with French property names (`Nom`, `Attaques`, `Formule`…) are still read, and saved in the new format.
 
 ## Formula syntax
@@ -197,11 +207,12 @@ gives `7 Healing`.
 | `src/DnDRoller/Dice/PlannedDie.cs` | A die a formula will roll (sides, damage type), for the 3D dice |
 | `src/DnDRoller/Models/` | Data model: character, attacks (bookmarks), bonuses, roll result |
 | `src/DnDRoller/Persistence/CharacterStore.cs` | Reads and writes `.dndroller.json` files |
-| `src/DnDRoller/Persistence/AppSettings.cs` | Settings (last opened file, 3D dice, webcam) in `%AppData%\DnDRoller\settings.json` |
+| `src/DnDRoller/Persistence/AppSettings.cs` | Settings (last opened file, 3D dice, webcam, HP and AC box) in `%AppData%\DnDRoller\settings.json` |
 | `src/DnDRoller/UI/MainForm.cs` | Main window: rolls, character, bookmarks and bonuses |
 | `src/DnDRoller/UI/MainForm.Designer.cs` | Layout generated by the Windows Forms designer |
 | `src/DnDRoller/UI/ResultFormatter.cs` | Result text, colored by damage type, and its die-by-die detail (tooltip) |
 | `src/DnDRoller/UI/DamageColors.cs` | Color of each damage type |
+| `src/DnDRoller/UI/StatsFormatter.cs` | Hit points and Armor Class texts of the boxes over the webcam |
 | `src/DnDRoller/UI/NotesCheckedListBox.cs`, `NotesText.cs` | Bonus list with notes in gray; drawing of a line with its notes (bookmarks and bonuses) |
 | `src/DnDRoller/UI/DiceTray.cs` | 3D dice area: hosts the dice page in a WebView2 |
 | `src/DnDRoller/Properties/PublishProfiles/SingleFile.pubxml` | Single-file release (`dotnet publish`) |

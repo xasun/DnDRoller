@@ -23,6 +23,58 @@
       font-size: 9.5vh; line-height: 1.15;
     }
     #lines .bold { font-weight: bold; }
+    /* Hit points (top-left corner) and Armor Class (bottom-left corner): small boxes kept between rolls. */
+    .stat {
+      position: absolute; left: 3%; pointer-events: none;
+      padding: 0.4vh 1.6vh; border-radius: 1.2vh;
+      background: rgba(255, 255, 255, 0.45); color: #202020;
+      font-family: "Segoe UI", Arial, sans-serif; font-size: 6vh; font-weight: bold;
+      text-shadow: 0 0 2px #fff, 0 0 4px #fff;
+    }
+    #hp { top: 4%; }
+    #ac { bottom: 4%; }
+
+    /* Damage: the box shakes and flashes red; healing: it swells and flashes green (see dice.js). */
+    #hp.damage { animation: hp-shake 0.5s ease-out, hp-flash-red 0.9s ease-out; }
+    #hp.heal { animation: hp-pulse 0.6s ease-out, hp-flash-green 0.9s ease-out; }
+    @keyframes hp-shake {
+      0%, 100% { transform: translateX(0); }
+      15% { transform: translateX(-1.2vh) rotate(-2deg); }
+      30% { transform: translateX(1.2vh) rotate(2deg); }
+      45% { transform: translateX(-0.8vh) rotate(-1deg); }
+      60% { transform: translateX(0.8vh) rotate(1deg); }
+      75% { transform: translateX(-0.4vh); }
+    }
+    @keyframes hp-pulse {
+      0%, 100% { transform: scale(1); }
+      40% { transform: scale(1.15); }
+    }
+    @keyframes hp-flash-red {
+      0% { background: rgba(220, 30, 30, 0.85); color: #fff; text-shadow: none; }
+    }
+    @keyframes hp-flash-green {
+      0% { background: rgba(30, 170, 60, 0.85); color: #fff; text-shadow: none; }
+    }
+
+    /* "-7" (falls) or "+5" (rises) beside the hit points box, then fades. */
+    .hp-delta {
+      position: absolute; left: 100%; top: 0; margin-left: 1.5vh; white-space: nowrap;
+      font-size: 6vh; font-weight: 900; text-shadow: 0 0 2px #fff, 0 0 4px #fff, 0 0 8px #fff;
+    }
+    .hp-delta.damage { color: #c00000; animation: hp-delta-fall 1.4s ease-out forwards; }
+    .hp-delta.heal { color: #138a2e; animation: hp-delta-rise 1.4s ease-out forwards; }
+    @keyframes hp-delta-fall {
+      0% { opacity: 0; transform: scale(0.7); }
+      15% { opacity: 1; transform: scale(1.2); }
+      30% { transform: scale(1); }
+      100% { opacity: 0; transform: translateY(5vh); }
+    }
+    @keyframes hp-delta-rise {
+      0% { opacity: 0; transform: scale(0.7); }
+      15% { opacity: 1; transform: scale(1.2); }
+      30% { transform: scale(1); }
+      100% { opacity: 0; transform: translateY(-4vh); }
+    }
     #critical {
       position: absolute; left: 0; right: 0; bottom: 5%;
       text-align: center; font-size: 13vh; font-weight: 900; color: #8b0000;
@@ -40,6 +92,8 @@
 <body>
   <video id="webcam" autoplay muted playsinline></video>
   <canvas id="scene"></canvas>
+  <div id="hp" class="stat" hidden><span id="hp-text"></span></div>
+  <div id="ac" class="stat" hidden></div>
   <div id="overlay" hidden>
     <div id="lines"></div>
     <div id="critical" hidden>CRITICAL HIT !</div>

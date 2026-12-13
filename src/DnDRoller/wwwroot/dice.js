@@ -5,6 +5,7 @@
 //                    { type: "view", tilt, height }        webcam view: tilt in degrees, height in percent
 //                    { type: "result", lines: [{ text, color, bold }], critical }   text over the webcam image
 //                    { type: "clearResult" }
+//                    { type: "stats", text }               hit points and AC box over the webcam image (null hides it)
 // Messages to C#:    { type: "ready" }                     page loaded
 //                    { type: "rolled", id, values: [...] } values read on the dice, same order as the request
 //                    { type: "settled", id }               end of the animation
@@ -737,6 +738,7 @@ function applyBackground() {
   if (!view.webcam) {
     showResult(null);
   }
+  updateStats();
   layout();
 }
 
@@ -839,6 +841,22 @@ function showResult(result) {
   overlay.hidden = false;
 }
 
+// ---------------------------------------------------------------- Hit points and AC over the webcam
+
+const statsBox = document.getElementById('stats');
+let statsText = null;
+
+/** Box in a corner, e.g. "HP 24 / 31 (+5) · AC 18": stays between rolls, not removed by clearResult. */
+function setStats({ text }) {
+  statsText = text || null;
+  updateStats();
+}
+
+function updateStats() {
+  statsBox.textContent = statsText ?? '';
+  statsBox.hidden = !statsText || !view.webcam;
+}
+
 // ---------------------------------------------------------------- Start
 
 const handlers = {
@@ -847,6 +865,7 @@ const handlers = {
   view: setView,
   result: showResult,
   clearResult: () => showResult(null),
+  stats: setStats,
 };
 
 webview?.addEventListener('message', async e => {

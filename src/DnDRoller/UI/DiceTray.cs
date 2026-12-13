@@ -39,6 +39,9 @@ public sealed class DiceTray : UserControl
     private Action<int[]>? onRolled;
     private int rolledCount;
 
+    /// <summary>Last text of <see cref="ShowStats"/>, sent again once the page is loaded.</summary>
+    private string? statsText;
+
     /// <summary>The page found cameras (at start, and when one is plugged in or out). See <see cref="Cameras"/>.</summary>
     public event EventHandler? CamerasChanged;
 
@@ -124,7 +127,14 @@ public sealed class DiceTray : UserControl
             core.WebMessageReceived += Core_WebMessageReceived;
             core.Navigate($"{Origin}/dice.html");
 
-            return await CompletesWithinAsync(pageReady.Task, TimeSpan.FromSeconds(15)) && pageReady.Task.Result;
+            if (!await CompletesWithinAsync(pageReady.Task, TimeSpan.FromSeconds(15)) || !pageReady.Task.Result)
+            {
+                return false;
+            }
+
+            // Set before the page was loaded: Post ignored it.
+            core.PostWebMessageAsJson(JsonSerializer.Serialize(new { type = "stats", text = statsText }));
+            return true;
         }
         catch (Exception ex) when (ex is WebView2RuntimeNotFoundException or COMException
             or InvalidOperationException or IOException or UnauthorizedAccessException)
@@ -273,6 +283,16 @@ public sealed class DiceTray : UserControl
 
     /// <summary>Removes the result written over the webcam image.</summary>
     public void ClearResult() => Post(new { type = "clearResult" });
+
+    /// <summary>
+    ///  Shows a small box in a corner of the webcam image, e.g. "HP 24 / 31 (+5) · AC 18", until changed;
+    ///  null hides it. Unlike the result, <see cref="ClearResult"/> does not remove it.
+    /// </summary>
+    public void ShowStats(string? text)
+    {
+        statsText = text;
+        Post(new { type = "stats", text });
+    }
 
     /// <summary>
     ///  Sends a message once the page is loaded; ignored if 3D is unavailable, or never started

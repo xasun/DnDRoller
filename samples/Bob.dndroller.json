@@ -2,6 +2,9 @@
   "Name": "Bob",
   "Class": "Fighter",
   "Level": 3,
+  "MaxHp": 28,
+  "CurrentHp": 28,
+  "ArmorClass": 18,
   "Attacks": [
     {
       "Name": "Longsword",

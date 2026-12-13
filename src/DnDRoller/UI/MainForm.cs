@@ -39,6 +39,7 @@ public partial class MainForm : Form
         // Raises CheckedChanged, which shows the 3D area and loads it.
         RefreshBackgroundChoices();
         cbDice3D.Checked = settings.Dice3D;
+        mnuShowStats.Checked = settings.ShowStatsOnWebcam;
         UpdateDiceTrayLayout();
         UpdateWebcamControls();
 
@@ -581,6 +582,100 @@ public partial class MainForm : Form
 
     #endregion
 
+    #region Hit points and Armor Class
+
+    private void NudHp_ValueChanged(object? sender, EventArgs e)
+    {
+        if (isPopulating)
+        {
+            return;
+        }
+
+        // 0 means "not entered" for the maximum and the temporary hit points (not written to the file).
+        int? max = nudMaxHp.Value == 0 ? null : (int)nudMaxHp.Value;
+        int current = (int)nudCurrentHp.Value;
+        if (sender == nudMaxHp && character.MaxHp is null && max is not null && current == 0)
+        {
+            // Maximum entered for the first time: the character starts with full hit points.
+            current = max.Value;
+        }
+
+        character.MaxHp = max;
+        character.CurrentHp = max is null && current == 0 ? null : current;
+        character.TempHp = nudTempHp.Value == 0 ? null : (int)nudTempHp.Value;
+        HitPointsChanged();
+    }
+
+    private void NudAc_ValueChanged(object? sender, EventArgs e)
+    {
+        if (isPopulating)
+        {
+            return;
+        }
+
+        character.ArmorClass = nudAc.Value == 0 ? null : (int)nudAc.Value;
+        MarkDirty();
+        UpdateWebcamStats();
+    }
+
+    /// <summary>Removes the amount from the temporary hit points first, then from the current ones (down to 0).</summary>
+    private void BtnDamage_Click(object? sender, EventArgs e)
+    {
+        character.TakeDamage((int)nudHpAmount.Value);
+        HitPointsChanged();
+    }
+
+    /// <summary>Adds the amount to the current hit points, never above the maximum.</summary>
+    private void BtnHeal_Click(object? sender, EventArgs e)
+    {
+        character.Heal((int)nudHpAmount.Value);
+        HitPointsChanged();
+    }
+
+    private void HitPointsChanged()
+    {
+        ShowHitPoints();
+        MarkDirty();
+        UpdateWebcamStats();
+    }
+
+    private void ShowHitPoints()
+    {
+        bool wasPopulating = isPopulating;
+        isPopulating = true;
+        try
+        {
+            SetValue(nudMaxHp, character.MaxHp ?? 0);
+            SetValue(nudCurrentHp, character.Hp);
+            SetValue(nudTempHp, character.TempHp ?? 0);
+            SetValue(nudAc, character.ArmorClass ?? 0);
+        }
+        finally
+        {
+            isPopulating = wasPopulating;
+        }
+    }
+
+    private static void SetValue(NumericUpDown control, int value)
+    {
+        control.Value = Math.Clamp(value, (int)control.Minimum, (int)control.Maximum);
+    }
+
+    /// <summary>Box over the webcam image, e.g. "HP 24 / 31 (+5) · AC 18" (View > Show HP and AC on webcam).</summary>
+    private void UpdateWebcamStats()
+    {
+        diceTray.ShowStats(settings.ShowStatsOnWebcam ? StatsFormatter.ToText(character) : null);
+    }
+
+    private void MnuShowStats_CheckedChanged(object? sender, EventArgs e)
+    {
+        settings.ShowStatsOnWebcam = mnuShowStats.Checked;
+        settings.Save();
+        UpdateWebcamStats();
+    }
+
+    #endregion
+
     #region Character: new, open, save
 
     private void MnuNew_Click(object? sender, EventArgs e)
@@ -784,9 +879,10 @@ public partial class MainForm : Form
         return (name.Length > 0 ? name : "character") + CharacterStore.Extension;
     }
 
-    /// <summary>Sheet with no name, class, level, attack or bonus: nothing to save.</summary>
+    /// <summary>Sheet with no name, class, level, hit points, AC, attack or bonus: nothing to save.</summary>
     private static bool IsEmpty(Character p) =>
         string.IsNullOrWhiteSpace(p.Name) && string.IsNullOrWhiteSpace(p.Class) && p.Level is null
+        && p.MaxHp is null && p.CurrentHp is null && p.TempHp is null && p.ArmorClass is null
         && p.Attacks.Count == 0 && p.Bonuses.Count == 0;
 
     private string DisplayName => string.IsNullOrWhiteSpace(character.Name) ? "Unnamed" : character.Name;
@@ -810,12 +906,14 @@ public partial class MainForm : Form
             txtCharacterName.Text = character.Name;
             txtClass.Text = character.Class ?? "";
             nudLevel.Value = Math.Clamp(character.Level ?? 0, (int)nudLevel.Minimum, (int)nudLevel.Maximum);
+            ShowHitPoints();
         }
         finally
         {
             isPopulating = false;
         }
 
+        UpdateWebcamStats();
         RefreshBookmarks();
         RefreshBonuses();
         UpdateTitle();

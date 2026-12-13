@@ -23,6 +23,13 @@
       font-size: 9.5vh; line-height: 1.15;
     }
     #lines .bold { font-weight: bold; }
+    /* Hit points and Armor Class: small box in the top-left corner, kept between rolls. */
+    #stats {
+      position: absolute; top: 4%; left: 3%; pointer-events: none;
+      padding: 0.4vh 1.6vh; border-radius: 1.2vh;
+      background: rgba(255, 255, 255, 0.8); color: #202020;
+      font-family: "Segoe UI", Arial, sans-serif; font-size: 6vh; font-weight: bold;
+    }
     #critical {
       position: absolute; left: 0; right: 0; bottom: 5%;
       text-align: center; font-size: 13vh; font-weight: 900; color: #8b0000;
@@ -40,6 +47,7 @@
 <body>
   <video id="webcam" autoplay muted playsinline></video>
   <canvas id="scene"></canvas>
+  <div id="stats" hidden></div>
   <div id="overlay" hidden>
     <div id="lines"></div>
     <div id="critical" hidden>CRITICAL HIT !</div>

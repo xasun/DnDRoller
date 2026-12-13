@@ -87,6 +87,14 @@ public sealed partial class FormulaRoller
     private static readonly HashSet<string> AttackWords = new(StringComparer.OrdinalIgnoreCase) { "Attack", "Attaque" };
 
     /// <summary>
+    ///  Words that roll a d20 for an ability check or a saving throw: like an attack roll (advantage, disadvantage),
+    ///  but a natural 20 is not a critical hit.
+    /// </summary>
+    private static readonly HashSet<string> CheckWords = new(StringComparer.OrdinalIgnoreCase) { "Check" };
+
+    private static bool IsD20Word(string word) => AttackWords.Contains(word) || CheckWords.Contains(word);
+
+    /// <summary>
     ///  Adds bonus formulas (one after the other) to a formula, without rolling anything.
     /// </summary>
     public static string Combine(string formula, IEnumerable<string> bonuses)
@@ -100,7 +108,10 @@ public sealed partial class FormulaRoller
     ///   <item>the amounts before an attack word ("1d4 Attack", Bless) go into every attack roll of the formula,
     ///    e.g. "19 Attack + 1d8 Slashing" → "19 + 1d4 Attack + 1d8 Slashing" (a new attack roll if there is none);</item>
     ///   <item>the damage goes after the formula's damage, but before an amount left without a type at its end,
-    ///    which would otherwise take the bonus's type.</item>
+    ///    which would otherwise take the bonus's type;</item>
+    ///   <item>the amounts before a check word ("1d4 Check", Guidance) go into every check roll of the formula
+    ///    (none is added if there is none). A formula made only of checks ("5 Check", a skill) only gets those:
+    ///    neither the damage nor the attack roll of the bonus.</item>
     ///  </list>
     /// </summary>
     public static string AddBonus(string formula, string bonus) => AddBonus(formula, bonus, out _);
@@ -143,8 +154,9 @@ public sealed partial class FormulaRoller
     private static string AddBonus(string formula, string bonus, out List<(int Index, int Length)> inserted)
     {
         inserted = [];
-        // Split the bonus: amounts for the attack rolls, and damage segments ("1d6 Fire").
+        // Split the bonus: amounts for the attack rolls and the checks, and damage segments ("1d6 Fire").
         List<string> attackParts = [];
+        List<string> checkParts = [];
         List<string> damage = [];
         List<string> current = [];
         foreach (Match match in FormulaParts().Matches(bonus).Cast<Match>())
@@ -160,6 +172,10 @@ public sealed partial class FormulaRoller
             {
                 attackParts.AddRange(current);
             }
+            else if (CheckWords.Contains(part))
+            {
+                checkParts.AddRange(current);
+            }
             else
             {
                 damage.Add(string.Join(" ", [string.Join(" + ", current), part]).Trim());
@@ -173,6 +189,16 @@ public sealed partial class FormulaRoller
 
         List<Match> formulaParts = [.. FormulaParts().Matches(formula).Cast<Match>()];
         List<Match> attackWords = [.. formulaParts.Where(m => AttackWords.Contains(m.Groups[1].Value))];
+        List<Match> checkWords = [.. formulaParts.Where(m => CheckWords.Contains(m.Groups[1].Value))];
+        bool checksOnly = checkWords.Count > 0
+            && formulaParts.All(m => CheckWords.Contains(m.Groups[1].Value) || IsInDiceFormat(PartText(m)) || int.TryParse(PartText(m), out _))
+            && CheckWords.Contains(formulaParts[^1].Groups[1].Value);
+        if (checksOnly)
+        {
+            attackParts.Clear();
+            damage.Clear();
+        }
+
         if (attackParts.Count > 0 && attackWords.Count == 0)
         {
             // No attack roll in the formula: the bonus brings its own, before its damage.
@@ -184,6 +210,10 @@ public sealed partial class FormulaRoller
         if (attackParts.Count > 0)
         {
             insertions.AddRange(attackWords.Select(w => (w.Index, $"+ {string.Join(" + ", attackParts)} ")));
+        }
+        if (checkParts.Count > 0)
+        {
+            insertions.AddRange(checkWords.Select(w => (w.Index, $"+ {string.Join(" + ", checkParts)} ")));
         }
 
         if (damage.Count > 0)
@@ -265,16 +295,17 @@ public sealed partial class FormulaRoller
         RollResult result = new();
         List<RollDetail> attackDetails = [];
 
-        // Attack rolls first: a natural 20 makes the damage critical, wherever it is in the formula.
+        // Attack rolls (and checks) first: a natural 20 on an attack makes the damage critical, wherever it is in the formula.
         foreach (var (parts, word) in segments)
         {
-            if (word != null && AttackWords.Contains(word))
+            if (word != null && IsD20Word(word))
             {
+                bool isCheck = CheckWords.Contains(word);
                 List<RollTerm> terms = [];
-                var roll = RollAttack(mode, () => Sum(parts, 1, false, null, terms), terms);
+                var roll = RollAttack(mode, () => Sum(parts, 1, false, null, terms), terms) with { IsCheck = isCheck };
                 result.Attacks.Add(roll);
-                attackDetails.Add(new RollDetail("Attack", roll.Total, terms));
-                critical |= roll.Die == 20;
+                attackDetails.Add(new RollDetail(isCheck ? "Check" : "Attack", roll.Total, terms));
+                critical |= roll.Die == 20 && !isCheck;
             }
         }
 
@@ -285,7 +316,7 @@ public sealed partial class FormulaRoller
 
         foreach (var (parts, word) in segments)
         {
-            if (word != null && AttackWords.Contains(word))
+            if (word != null && IsD20Word(word))
             {
                 continue;
             }
